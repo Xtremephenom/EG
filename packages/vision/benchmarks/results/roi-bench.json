@@ -1,0 +1,666 @@
+{
+  "kind": "role4-roi-bench",
+  "generatedAt": "2026-08-29T16:05:36.855Z",
+  "runtime": "node v24.18.0",
+  "platform": "win32/x64",
+  "backend": "cpu",
+  "model": "Xenova/yolos-tiny",
+  "dtype": "fp32",
+  "modelSizeMB": 25,
+  "stages": [
+    "detector",
+    "ocr"
+  ],
+  "scenarios": [
+    "full-frame",
+    "roi-all",
+    "roi-changed"
+  ],
+  "runsPerCondition": 3,
+  "warmupRuns": 1,
+  "planDefaults": {
+    "padding": 16,
+    "mergeIoU": 0.1,
+    "maxRegions": 8,
+    "maxCoverage": 0.6
+  },
+  "candidateSource": "corpus ground-truth text boxes (not a live coarse pass)",
+  "pages": [
+    {
+      "image": "login-form.png",
+      "frame": [
+        800,
+        600
+      ],
+      "candidateCount": 6,
+      "detector": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 480000,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 2237.84,
+          "totalMs": 2237.84,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 5,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 65166,
+          "coverage": 0.1358,
+          "cropMs": 9.81,
+          "stageMs": 4626.13,
+          "totalMs": 4635.94,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 25476,
+          "coverage": 0.0531,
+          "cropMs": 1.25,
+          "stageMs": 304.84,
+          "totalMs": 306.08,
+          "detectionCount": 0,
+          "runs": 3
+        }
+      ],
+      "ocr": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 480000,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 99.94,
+          "totalMs": 99.94,
+          "detectionCount": 5,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 5,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 65166,
+          "coverage": 0.1358,
+          "cropMs": 10.05,
+          "stageMs": 106.58,
+          "totalMs": 116.63,
+          "detectionCount": 7,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 25476,
+          "coverage": 0.0531,
+          "cropMs": 2.17,
+          "stageMs": 34.79,
+          "totalMs": 36.96,
+          "detectionCount": 1,
+          "runs": 3
+        }
+      ]
+    },
+    {
+      "image": "dashboard.png",
+      "frame": [
+        960,
+        600
+      ],
+      "candidateCount": 8,
+      "detector": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 576000,
+          "pixelsProcessed": 576000,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 1574.8,
+          "totalMs": 1574.8,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 5,
+          "collapsedToFullFrame": false,
+          "framePixels": 576000,
+          "pixelsProcessed": 76826,
+          "coverage": 0.1334,
+          "cropMs": 10.79,
+          "stageMs": 7953.11,
+          "totalMs": 7963.91,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 576000,
+          "pixelsProcessed": 21450,
+          "coverage": 0.0372,
+          "cropMs": 2.24,
+          "stageMs": 306,
+          "totalMs": 308.25,
+          "detectionCount": 0,
+          "runs": 3
+        }
+      ],
+      "ocr": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 576000,
+          "pixelsProcessed": 576000,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 98.87,
+          "totalMs": 98.87,
+          "detectionCount": 4,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 5,
+          "collapsedToFullFrame": false,
+          "framePixels": 576000,
+          "pixelsProcessed": 76826,
+          "coverage": 0.1334,
+          "cropMs": 11.62,
+          "stageMs": 80.43,
+          "totalMs": 92.05,
+          "detectionCount": 8,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 576000,
+          "pixelsProcessed": 21450,
+          "coverage": 0.0372,
+          "cropMs": 2.42,
+          "stageMs": 20.91,
+          "totalMs": 23.34,
+          "detectionCount": 1,
+          "runs": 3
+        }
+      ]
+    },
+    {
+      "image": "invoice-table.png",
+      "frame": [
+        800,
+        600
+      ],
+      "candidateCount": 12,
+      "detector": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 480000,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 2179.97,
+          "totalMs": 2179.97,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 8,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 57140,
+          "coverage": 0.119,
+          "cropMs": 13.37,
+          "stageMs": 10070.01,
+          "totalMs": 10083.38,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 14322,
+          "coverage": 0.0298,
+          "cropMs": 1.82,
+          "stageMs": 530.37,
+          "totalMs": 532.2,
+          "detectionCount": 0,
+          "runs": 3
+        }
+      ],
+      "ocr": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 480000,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 79.8,
+          "totalMs": 79.8,
+          "detectionCount": 5,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 8,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 57140,
+          "coverage": 0.119,
+          "cropMs": 12.44,
+          "stageMs": 59.97,
+          "totalMs": 72.41,
+          "detectionCount": 8,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 480000,
+          "pixelsProcessed": 14322,
+          "coverage": 0.0298,
+          "cropMs": 2.35,
+          "stageMs": 16.56,
+          "totalMs": 18.91,
+          "detectionCount": 1,
+          "runs": 3
+        }
+      ]
+    },
+    {
+      "image": "article.png",
+      "frame": [
+        760,
+        620
+      ],
+      "candidateCount": 6,
+      "detector": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 471200,
+          "pixelsProcessed": 471200,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 2356.22,
+          "totalMs": 2356.22,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 3,
+          "collapsedToFullFrame": false,
+          "framePixels": 471200,
+          "pixelsProcessed": 135210,
+          "coverage": 0.2869,
+          "cropMs": 5.87,
+          "stageMs": 1094.72,
+          "totalMs": 1100.59,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 471200,
+          "pixelsProcessed": 28536,
+          "coverage": 0.0606,
+          "cropMs": 1.55,
+          "stageMs": 153.44,
+          "totalMs": 154.99,
+          "detectionCount": 0,
+          "runs": 3
+        }
+      ],
+      "ocr": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 471200,
+          "pixelsProcessed": 471200,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 168.77,
+          "totalMs": 168.77,
+          "detectionCount": 6,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 3,
+          "collapsedToFullFrame": false,
+          "framePixels": 471200,
+          "pixelsProcessed": 135210,
+          "coverage": 0.2869,
+          "cropMs": 6.74,
+          "stageMs": 166.59,
+          "totalMs": 173.32,
+          "detectionCount": 6,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 471200,
+          "pixelsProcessed": 28536,
+          "coverage": 0.0606,
+          "cropMs": 1.57,
+          "stageMs": 28.96,
+          "totalMs": 30.53,
+          "detectionCount": 1,
+          "runs": 3
+        }
+      ]
+    },
+    {
+      "image": "card-grid.png",
+      "frame": [
+        900,
+        520
+      ],
+      "candidateCount": 7,
+      "detector": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 468000,
+          "pixelsProcessed": 468000,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 1368.11,
+          "totalMs": 1368.11,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 4,
+          "collapsedToFullFrame": false,
+          "framePixels": 468000,
+          "pixelsProcessed": 71019,
+          "coverage": 0.1518,
+          "cropMs": 7.53,
+          "stageMs": 3598.41,
+          "totalMs": 3605.94,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 468000,
+          "pixelsProcessed": 19404,
+          "coverage": 0.0415,
+          "cropMs": 3.84,
+          "stageMs": 355.91,
+          "totalMs": 359.76,
+          "detectionCount": 0,
+          "runs": 3
+        }
+      ],
+      "ocr": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 468000,
+          "pixelsProcessed": 468000,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 78.65,
+          "totalMs": 78.65,
+          "detectionCount": 3,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 4,
+          "collapsedToFullFrame": false,
+          "framePixels": 468000,
+          "pixelsProcessed": 71019,
+          "coverage": 0.1518,
+          "cropMs": 8.86,
+          "stageMs": 72.87,
+          "totalMs": 81.73,
+          "detectionCount": 7,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 468000,
+          "pixelsProcessed": 19404,
+          "coverage": 0.0415,
+          "cropMs": 2.07,
+          "stageMs": 17,
+          "totalMs": 19.07,
+          "detectionCount": 1,
+          "runs": 3
+        }
+      ]
+    },
+    {
+      "image": "settings.png",
+      "frame": [
+        780,
+        560
+      ],
+      "candidateCount": 6,
+      "detector": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 436800,
+          "pixelsProcessed": 436800,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 1892.82,
+          "totalMs": 1892.82,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 6,
+          "collapsedToFullFrame": false,
+          "framePixels": 436800,
+          "pixelsProcessed": 50066,
+          "coverage": 0.1146,
+          "cropMs": 8.92,
+          "stageMs": 5054.93,
+          "totalMs": 5063.85,
+          "detectionCount": 0,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 436800,
+          "pixelsProcessed": 10230,
+          "coverage": 0.0234,
+          "cropMs": 1.73,
+          "stageMs": 846.69,
+          "totalMs": 848.42,
+          "detectionCount": 0,
+          "runs": 3
+        }
+      ],
+      "ocr": [
+        {
+          "scenario": "full-frame",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 436800,
+          "pixelsProcessed": 436800,
+          "coverage": 1,
+          "cropMs": 0,
+          "stageMs": 52.08,
+          "totalMs": 52.08,
+          "detectionCount": 3,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-all",
+          "regionCount": 6,
+          "collapsedToFullFrame": false,
+          "framePixels": 436800,
+          "pixelsProcessed": 50066,
+          "coverage": 0.1146,
+          "cropMs": 8.51,
+          "stageMs": 63.54,
+          "totalMs": 72.04,
+          "detectionCount": 6,
+          "runs": 3
+        },
+        {
+          "scenario": "roi-changed",
+          "regionCount": 1,
+          "collapsedToFullFrame": false,
+          "framePixels": 436800,
+          "pixelsProcessed": 10230,
+          "coverage": 0.0234,
+          "cropMs": 1.58,
+          "stageMs": 9.47,
+          "totalMs": 11.05,
+          "detectionCount": 1,
+          "runs": 3
+        }
+      ]
+    }
+  ],
+  "aggregates": [
+    {
+      "stage": "detector",
+      "scenario": "full-frame",
+      "pages": 6,
+      "medianTotalMs": 2179.97,
+      "medianStageMs": 2179.97,
+      "meanCoverage": 1,
+      "latencyRatio": null,
+      "pixelRatio": null,
+      "wins": false,
+      "note": "baseline: one pass over the whole page"
+    },
+    {
+      "stage": "detector",
+      "scenario": "roi-all",
+      "pages": 6,
+      "medianTotalMs": 5063.85,
+      "medianStageMs": 5054.93,
+      "meanCoverage": 0.1569,
+      "latencyRatio": 2.323,
+      "pixelRatio": 0.148,
+      "wins": false,
+      "note": "2.32x SLOWER than full-frame; 14.8% of the pixels; expected for this stage: the image processor normalizes the SHORTEST edge, so a small wide crop is UPSCALED to more pixels than the downscaled full frame"
+    },
+    {
+      "stage": "detector",
+      "scenario": "roi-changed",
+      "pages": 6,
+      "medianTotalMs": 359.76,
+      "medianStageMs": 355.91,
+      "meanCoverage": 0.0409,
+      "latencyRatio": 0.165,
+      "pixelRatio": 0.045,
+      "wins": true,
+      "note": "6.06x faster than full-frame; 4.5% of the pixels"
+    },
+    {
+      "stage": "ocr",
+      "scenario": "full-frame",
+      "pages": 6,
+      "medianTotalMs": 98.87,
+      "medianStageMs": 98.87,
+      "meanCoverage": 1,
+      "latencyRatio": null,
+      "pixelRatio": null,
+      "wins": false,
+      "note": "baseline: one pass over the whole page"
+    },
+    {
+      "stage": "ocr",
+      "scenario": "roi-all",
+      "pages": 6,
+      "medianTotalMs": 92.05,
+      "medianStageMs": 80.43,
+      "meanCoverage": 0.1569,
+      "latencyRatio": 0.931,
+      "pixelRatio": 0.148,
+      "wins": true,
+      "note": "1.07x faster than full-frame; 14.8% of the pixels"
+    },
+    {
+      "stage": "ocr",
+      "scenario": "roi-changed",
+      "pages": 6,
+      "medianTotalMs": 23.34,
+      "medianStageMs": 20.91,
+      "meanCoverage": 0.0409,
+      "latencyRatio": 0.236,
+      "pixelRatio": 0.045,
+      "wins": true,
+      "note": "4.24x faster than full-frame; 4.5% of the pixels"
+    }
+  ],
+  "anyWin": true,
+  "winners": [
+    "detector/roi-changed",
+    "ocr/roi-all",
+    "ocr/roi-changed"
+  ],
+  "verdict": "ROI routing measurably reduces latency for: detector/roi-changed, ocr/roi-all, ocr/roi-changed",
+  "resource": {
+    "heapMB": 31.4,
+    "peakHeapMB": 41.9,
+    "rssMB": 2248.3,
+    "cpuPercent": 473.1,
+    "gpuMemMB": null
+  },
+  "caveats": [
+    "Candidate regions come from labelled ground truth. At runtime the same role is played by OCR clusters, DOM hints, or a frame-difference mask, and producing those candidates is not free.",
+    "Node/CPU only (backend=cpu). Browser WebGPU ratios will differ: per-crop texture upload and kernel-launch overhead exist there and not here.",
+    "Under Node a crop is a sharp extract, plus a PNG encode for the OCR arm. In the browser it is a canvas drawImage with no encode, so cropMs here is an upper bound on the browser's crop cost.",
+    "The detector's image processor normalizes the SHORTEST edge (yolos-tiny 512/1333, detr-resnet-50 800/1333), so a small wide crop is upscaled and can cost MORE than the downscaled full frame. Both signs are reported.",
+    "roi-changed re-runs one region, the temporal case the spec describes. It is a latency measurement, not an accuracy claim: detections outside the changed region are carried over, not recomputed.",
+    "Synthetic, non-PII corpus. No pixels and no recognized OCR text are stored in this artifact."
+  ]
+}

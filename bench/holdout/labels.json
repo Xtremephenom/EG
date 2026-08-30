@@ -1,0 +1,328 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "image": "blastek-login.png",
+      "labelled": true,
+      "capturedFrom": "blastek — SaaS Foundation template demo, sign-in page (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "login",
+      "interactive": ["sign in", "email address", "password", "back to previous page"],
+      "facts": {
+        "hasTextInput": true,
+        "hasPasswordField": true,
+        "hasSubmitAction": true,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["sign", "email", "address", "password", "back", "previous", "page", "english", "saas", "foundation"]
+    },
+    {
+      "image": "ecommerce.png",
+      "labelled": true,
+      "capturedFrom": "amazon.in — Bestsellers in Beauty / Shoes & Handbags (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "grid",
+      "interactive": ["see more", "beauty", "electronics", "books"],
+      "facts": {
+        "hasTextInput": false,
+        "hasPasswordField": false,
+        "hasSubmitAction": false,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["bestsellers", "beauty", "shoes", "handbags", "department", "electronics", "books", "more"]
+    },
+    {
+      "image": "geoplatform-map.png",
+      "labelled": true,
+      "capturedFrom": "GeoPlatform — Leaflet map examples gallery (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "grid",
+      "interactive": ["view on jsfiddle", "view on geoplatform"],
+      "facts": {
+        "hasTextInput": false,
+        "hasPasswordField": false,
+        "hasSubmitAction": false,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["geoplatform", "leaflet", "jsfiddle", "view", "examples", "raster", "mvt", "tiger"]
+    },
+    {
+      "image": "github-explore.png",
+      "labelled": true,
+      "capturedFrom": "github.com/explore (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "grid",
+      "interactive": ["explore", "topics", "trending", "collections", "events", "github sponsors"],
+      "facts": {
+        "hasTextInput": false,
+        "hasPasswordField": false,
+        "hasSubmitAction": false,
+        "hasFaces": true,
+        "hasTabularData": false
+      },
+      "keyTexts": ["explore", "topics", "trending", "collections", "events", "sponsors", "hack", "open", "source", "developers"]
+    },
+    {
+      "image": "google-maps-demo.png",
+      "labelled": true,
+      "capturedFrom": "mapsplatform.google.com — Place Details Element product page (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "unknown",
+      "interactive": ["contact sales", "create an account", "view code", "pricing", "documentation"],
+      "facts": {
+        "hasTextInput": false,
+        "hasPasswordField": false,
+        "hasSubmitAction": true,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["google", "maps", "platform", "place", "details", "element", "pricing", "products", "documentation", "sales"]
+    },
+    {
+      "image": "google-maps-webgl.png",
+      "labelled": true,
+      "capturedFrom": "developers.google.com/maps/documentation — WebGL Overlay View (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "article",
+      "interactive": ["search", "filter", "view sample", "overview"],
+      "facts": {
+        "hasTextInput": true,
+        "hasPasswordField": false,
+        "hasSubmitAction": false,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["google", "maps", "platform", "documentation", "webgl", "overlay", "view", "sample", "overview", "filter"]
+    },
+    {
+      "image": "impactmojo-dashboard.png",
+      "labelled": true,
+      "capturedFrom": "ImpactMojo — \"How India Lives\" Atlas home (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "unknown",
+      "interactive": ["methodology", "surprise me", "explore a state", "about"],
+      "facts": {
+        "hasTextInput": false,
+        "hasPasswordField": false,
+        "hasSubmitAction": false,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["how", "india", "lives", "atlas", "stories", "methodology", "maps", "states", "themes", "sources"]
+    },
+    {
+      "image": "inaturalist-explore.png",
+      "labelled": true,
+      "capturedFrom": "inaturalist.org — Everyone's Journal Posts, logged out (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "article",
+      "interactive": ["log in", "sign up", "donate", "view post"],
+      "facts": {
+        "hasTextInput": false,
+        "hasPasswordField": false,
+        "hasSubmitAction": true,
+        "hasFaces": true,
+        "hasTabularData": false
+      },
+      "keyTexts": ["inaturalist", "journal", "posts", "everyone", "explore", "community", "donate", "turtle", "comments", "view"]
+    },
+  
+    {
+      "image": "map-visualization.png",
+      "labelled": true,
+      "capturedFrom": "https://grounding-lite-app-302254163709.us-central1.run.app/",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "unknown",
+      "interactive": ["enter a location search", "sources", "directions", "weather", "hotels"],
+      "facts": {
+        "hasTextInput": true,
+        "hasPasswordField": false,
+        "hasSubmitAction": true,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["empire", "state", "building", "directions", "sources", "google", "maps", "route", "weather", "hotels"]
+    },
+    {
+      "image": "mdn-docs.png",
+      "labelled": true,
+      "capturedFrom": "developer.mozilla.org/en-US/docs/Web/HTML (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "article",
+      "interactive": ["search", "filter", "html", "css", "javascript", "learn", "tools", "blog"],
+      "facts": {
+        "hasTextInput": true,
+        "hasPasswordField": false,
+        "hasSubmitAction": false,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["html", "hypertext", "markup", "language", "css", "javascript", "guides", "reference", "elements", "attributes"]
+    },
+    {
+      "image": "our-world-in-data.png",
+      "labelled": true,
+      "capturedFrom": "ourworldindata.org — home (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "grid",
+      "interactive": ["subscribe", "your email address", "charts", "topics", "articles", "explorers"],
+      "facts": {
+        "hasTextInput": true,
+        "hasPasswordField": false,
+        "hasSubmitAction": true,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["charts", "articles", "data", "explorers", "subscribe", "newsletters", "email", "updates", "mission", "pages"]
+    },
+    {
+      "image": "stackoverflow-question.png",
+      "labelled": true,
+      "capturedFrom": "stackoverflow.com/questions — Newest Questions, logged out (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "table",
+      "interactive": ["ask question", "log in", "sign up", "search", "filter", "newest", "unanswered", "tags"],
+      "facts": {
+        "hasTextInput": true,
+        "hasPasswordField": false,
+        "hasSubmitAction": true,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["stack", "overflow", "newest", "questions", "tags", "users", "articles", "filter", "votes", "answers", "views"]
+    },
+    {
+      "image": "tableau-dashboard.png",
+      "labelled": true,
+      "capturedFrom": "public.tableau.com — Tableau Public viz gallery, logged out (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1540,
+      "pageType": "grid",
+      "interactive": ["sign in", "sign up", "create", "learn", "search"],
+      "facts": {
+        "hasTextInput": true,
+        "hasPasswordField": false,
+        "hasSubmitAction": true,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["tableau", "public", "create", "learn", "search", "authors", "hashtags", "market", "analysis", "vizzes"]
+    },
+    {
+      "image": "uidrop-auth.png",
+      "labelled": true,
+      "capturedFrom": "UIDrops / ReactUI Library — sign-in page (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "login",
+      "interactive": ["sign in", "login with google", "forgot password", "create one free", "email address", "password", "github", "twitter"],
+      "facts": {
+        "hasTextInput": true,
+        "hasPasswordField": true,
+        "hasSubmitAction": true,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["sign", "account", "email", "address", "password", "welcome", "back", "secure", "authentication", "google"]
+    },
+    {
+      "image": "uidrop-dashboard.png",
+      "labelled": true,
+      "capturedFrom": "UIDrops / ReactUI Library — admin dashboard demo with seeded data (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "dashboard",
+      "interactive": ["dashboard", "analytics", "customers", "products", "orders", "messages", "settings", "monthly", "weekly", "daily", "login with google"],
+      "facts": {
+        "hasTextInput": false,
+        "hasPasswordField": false,
+        "hasSubmitAction": true,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["dashboard", "analytics", "customers", "products", "orders", "settings", "revenue", "overview", "monthly", "activity", "growth", "users"]
+    },
+    {
+      "image": "uidrop-settings.png",
+      "labelled": true,
+      "capturedFrom": "UIDrops / ReactUI Library — settings, notification preferences (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "settings",
+      "interactive": ["new follower", "component updates", "pro features", "weekly digest", "marketing emails", "login with google"],
+      "facts": {
+        "hasTextInput": false,
+        "hasPasswordField": false,
+        "hasSubmitAction": true,
+        "hasFaces": false,
+        "hasTabularData": false
+      },
+      "keyTexts": ["notification", "preferences", "notified", "follower", "component", "updates", "weekly", "digest", "marketing", "emails"]
+    },
+    {
+      "image": "wikipedia-article.png",
+      "labelled": true,
+      "capturedFrom": "en.wikipedia.org/wiki/Ludovico_Sforza (URL inferred, confirm)",
+      "capturedAt": "2026-08-29",
+      "width": 3840,
+      "height": 1682,
+      "pageType": "article",
+      "interactive": ["search", "donate", "create account", "log in", "edit", "view history", "talk", "languages"],
+      "facts": {
+        "hasTextInput": true,
+        "hasPasswordField": false,
+        "hasSubmitAction": true,
+        "hasFaces": true,
+        "hasTabularData": false
+      },
+      "keyTexts": ["wikipedia", "search", "donate", "article", "talk", "edit", "history", "contents", "references", "encyclopedia", "duke", "milan"]
+    }
+  ],
+  "note": "Hand-written labels for third-party-captured pages. See README.md. Label from the image BEFORE running holdout:eval.",
+  "_conventions": {
+    "hasSubmitAction": "true iff a visible control logs in, signs up, saves, submits, subscribes, donates, creates or sends. Plain navigation and link-styled 'view'/'learn more' are false. A distinct search BUTTON counts; a magnifier glyph drawn inside a field does not.",
+    "hasTabularData": "aligned columns PLUS a header row (the ScreenFacts doc comment). Vote/answer/view columns with no header row, and label/value infoboxes, are false.",
+    "hasFaces": "any face candidate a detector would fire on, including photographic avatars and painted portraits; monogram/initial avatars are false.",
+    "interactive": "clickable controls plus text fields that carry a visible label; nav bars are not enumerated exhaustively.",
+    "keyTexts": "single lowercase tokens only, and no person's name or handle appears in this file even where one is rendered on the page: labels.json is committed, pages/ is not. Non-Latin text is omitted because the scorer's tokenizer keeps only [a-z0-9].",
+    "capturedFrom": "no browser chrome was captured, so every source here is inferred from page content, not read off an address bar."
+  },
+  "_help": {
+    "pageType": ["login", "form", "table", "article", "dashboard", "grid", "settings", "unknown"],
+    "facts": ["hasTextInput", "hasPasswordField", "hasSubmitAction", "hasFaces", "hasTabularData"],
+    "interactive": "expected clickable controls, lowercase (\"log in\", \"search\")",
+    "keyTexts": "individual lowercase tokens OCR should read",
+    "labelled": "flip to true when the entry is complete; false entries are skipped"
+  }
+}

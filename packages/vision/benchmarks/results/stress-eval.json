@@ -1,0 +1,223 @@
+{
+  "metric": "metric-1 generalization (adversarial synthetic)",
+  "provenance": "adversarial-synthetic",
+  "provenanceNote": "Pages authored by this team specifically to defeat the screen-state lexicons: unseen vocabulary, unseen layouts, cross-class decoy words, and one page whose correct answer is \"unknown\". Labels are declared by the generator before any pipeline runs, so they cannot drift toward the output. This measures generalization across wording and layout — it does NOT measure real-world distribution. For that, see bench/holdout/.",
+  "model": "Xenova/mobileclip_s0",
+  "backend": "cpu",
+  "dtype": "fp32",
+  "runtime": "node v24.18.0 win32/x64",
+  "timestamp": "2026-08-28T19:57:24.245Z",
+  "modelLoadMs": 482,
+  "config": {
+    "fusionWeight": 0.75,
+    "minSimilarity": 0.2,
+    "minConfidence": 0.35
+  },
+  "conditions": {
+    "heuristic": {
+      "pages": 7,
+      "pageTypeAccuracy": 0.1429,
+      "meanFactAccuracy": 0.8571,
+      "meanInteractiveRecall": 0.7143,
+      "meanKeyTextRecall": 0.8619,
+      "metric1Score": 0.5795
+    },
+    "vit": {
+      "pages": 7,
+      "pageTypeAccuracy": 1,
+      "meanFactAccuracy": 0.8571,
+      "meanInteractiveRecall": 0.7143,
+      "meanKeyTextRecall": 0.8619,
+      "metric1Score": 0.8795
+    },
+    "fused": {
+      "pages": 7,
+      "pageTypeAccuracy": 1,
+      "meanFactAccuracy": 0.8571,
+      "meanInteractiveRecall": 0.7143,
+      "meanKeyTextRecall": 0.8619,
+      "metric1Score": 0.8795
+    }
+  },
+  "pageTypeAccuracy": {
+    "heuristic": 0.1429,
+    "vitRaw": 0.8571,
+    "vit": 1,
+    "fused": 1
+  },
+  "weightSweep": [
+    {
+      "weight": 0,
+      "pageTypeAccuracy": 0.4286,
+      "pages": 7,
+      "meanFactAccuracy": 0.8571,
+      "meanInteractiveRecall": 0.7143,
+      "meanKeyTextRecall": 0.8619,
+      "metric1Score": 0.6795
+    },
+    {
+      "weight": 0.25,
+      "pageTypeAccuracy": 0.5714,
+      "pages": 7,
+      "meanFactAccuracy": 0.8571,
+      "meanInteractiveRecall": 0.7143,
+      "meanKeyTextRecall": 0.8619,
+      "metric1Score": 0.7295
+    },
+    {
+      "weight": 0.5,
+      "pageTypeAccuracy": 0.8571,
+      "pages": 7,
+      "meanFactAccuracy": 0.8571,
+      "meanInteractiveRecall": 0.7143,
+      "meanKeyTextRecall": 0.8619,
+      "metric1Score": 0.8295
+    },
+    {
+      "weight": 0.75,
+      "pageTypeAccuracy": 1,
+      "pages": 7,
+      "meanFactAccuracy": 0.8571,
+      "meanInteractiveRecall": 0.7143,
+      "meanKeyTextRecall": 0.8619,
+      "metric1Score": 0.8795
+    },
+    {
+      "weight": 1,
+      "pageTypeAccuracy": 1,
+      "pages": 7,
+      "meanFactAccuracy": 0.8571,
+      "meanInteractiveRecall": 0.7143,
+      "meanKeyTextRecall": 0.8619,
+      "metric1Score": 0.8795
+    }
+  ],
+  "pages": [
+    {
+      "image": "stress-authenticate.png",
+      "challenge": "login page that never says \"log in\", \"sign in\", \"username\" or \"password\" — uses Registered handle / Secret phrase / Authenticate, on a dark theme",
+      "expected": "login",
+      "heuristicPageType": "unknown",
+      "heuristicScore": 0.26,
+      "vitRawPageType": "login",
+      "vitPageType": "login",
+      "vitConfidence": 0.96,
+      "vitTopSimilarity": 0.2756,
+      "vitAbstained": false,
+      "vitLatencyMs": 52,
+      "fusedPageType": "login",
+      "fusedScore": 0.61,
+      "fusedSource": "vit",
+      "factAccuracy": 0.4,
+      "keyTextRecall": 0.8
+    },
+    {
+      "image": "stress-ledger.png",
+      "challenge": "data table whose headers avoid item/qty/price/total/description; includes the decoy words \"settings\" and \"dashboard\" in a footnote",
+      "expected": "table",
+      "heuristicPageType": "article",
+      "heuristicScore": 0.6,
+      "vitRawPageType": "table",
+      "vitPageType": "table",
+      "vitConfidence": 0.7323,
+      "vitTopSimilarity": 0.2317,
+      "vitAbstained": false,
+      "vitLatencyMs": 134,
+      "fusedPageType": "table",
+      "fusedScore": 0.95,
+      "fusedSource": "fused",
+      "factAccuracy": 0.8,
+      "keyTextRecall": 1
+    },
+    {
+      "image": "stress-two-column.png",
+      "challenge": "two-column prose at small type with a stray action button and a numeric figure caption — punishes a classifier that reads any button as a form",
+      "expected": "article",
+      "heuristicPageType": "table",
+      "heuristicScore": 0.65,
+      "vitRawPageType": "article",
+      "vitPageType": "article",
+      "vitConfidence": 0.8396,
+      "vitTopSimilarity": 0.224,
+      "vitAbstained": false,
+      "vitLatencyMs": 41,
+      "fusedPageType": "article",
+      "fusedScore": 1,
+      "fusedSource": "fused",
+      "factAccuracy": 1,
+      "keyTextRecall": 1
+    },
+    {
+      "image": "stress-telemetry.png",
+      "challenge": "metrics overview that never says dashboard/overview/total/revenue/users; large figures arranged in cards, plus bar shapes",
+      "expected": "dashboard",
+      "heuristicPageType": "unknown",
+      "heuristicScore": 0.53,
+      "vitRawPageType": "dashboard",
+      "vitPageType": "dashboard",
+      "vitConfidence": 0.9997,
+      "vitTopSimilarity": 0.297,
+      "vitAbstained": false,
+      "vitLatencyMs": 41,
+      "fusedPageType": "dashboard",
+      "fusedScore": 0.88,
+      "fusedSource": "vit",
+      "factAccuracy": 1,
+      "keyTextRecall": 0.4
+    },
+    {
+      "image": "stress-preferences.png",
+      "challenge": "preferences page avoiding settings/preferences/notifications/privacy/theme; includes the decoy phrase \"sign in\" inside a description sentence",
+      "expected": "settings",
+      "heuristicPageType": "login",
+      "heuristicScore": 0.3667,
+      "vitRawPageType": "settings",
+      "vitPageType": "settings",
+      "vitConfidence": 0.9871,
+      "vitTopSimilarity": 0.2817,
+      "vitAbstained": false,
+      "vitLatencyMs": 99,
+      "fusedPageType": "settings",
+      "fusedScore": 0.7167,
+      "fusedSource": "fused",
+      "factAccuracy": 0.8,
+      "keyTextRecall": 0.8333
+    },
+    {
+      "image": "stress-catalogue.png",
+      "challenge": "card grid with no add-to-cart/price/product/shop wording, wide viewport, captions only — tests layout reading rather than keyword matching",
+      "expected": "grid",
+      "heuristicPageType": "article",
+      "heuristicScore": 0.65,
+      "vitRawPageType": "grid",
+      "vitPageType": "grid",
+      "vitConfidence": 0.9794,
+      "vitTopSimilarity": 0.2554,
+      "vitAbstained": false,
+      "vitLatencyMs": 47,
+      "fusedPageType": "grid",
+      "fusedScore": 1,
+      "fusedSource": "fused",
+      "factAccuracy": 1,
+      "keyTextRecall": 1
+    },
+    {
+      "image": "stress-sparse.png",
+      "challenge": "near-empty page with no structure — the correct answer is \"unknown\", so this catches a classifier that always commits to something",
+      "expected": "unknown",
+      "heuristicPageType": "unknown",
+      "heuristicScore": 1,
+      "vitRawPageType": "table",
+      "vitPageType": "unknown",
+      "vitConfidence": 0.3889,
+      "vitTopSimilarity": 0.1567,
+      "vitAbstained": true,
+      "vitLatencyMs": 46,
+      "fusedPageType": "unknown",
+      "fusedScore": 1,
+      "fusedSource": "vit",
+      "factAccuracy": 1,
+      "keyTextRecall": 1
+    }
+  ]
+}

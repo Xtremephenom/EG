@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="460" viewBox="0 0 720 460" font-family="Arial, Helvetica, sans-serif">
+<rect width="720" height="460" fill="#ffffff"/>
+<text x="360" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#111111">Metric 1 accuracy vs peak heap (resolution sweep)</text>
+<rect x="64" y="64" width="592" height="332" fill="#fafafa" stroke="#cccccc"/>
+<line x1="64" y1="64" x2="64" y2="396" stroke="#eeeeee"/>
+<text x="64" y="414" text-anchor="middle" font-size="11" fill="#444444">10.9</text>
+<line x1="212" y1="64" x2="212" y2="396" stroke="#eeeeee"/>
+<text x="212" y="414" text-anchor="middle" font-size="11" fill="#444444">11.5</text>
+<line x1="360" y1="64" x2="360" y2="396" stroke="#eeeeee"/>
+<text x="360" y="414" text-anchor="middle" font-size="11" fill="#444444">12.1</text>
+<line x1="508" y1="64" x2="508" y2="396" stroke="#eeeeee"/>
+<text x="508" y="414" text-anchor="middle" font-size="11" fill="#444444">12.7</text>
+<line x1="656" y1="64" x2="656" y2="396" stroke="#eeeeee"/>
+<text x="656" y="414" text-anchor="middle" font-size="11" fill="#444444">13.3</text>
+<line x1="64" y1="396" x2="656" y2="396" stroke="#eeeeee"/>
+<text x="56" y="400" text-anchor="end" font-size="11" fill="#444444">0</text>
+<line x1="64" y1="313" x2="656" y2="313" stroke="#eeeeee"/>
+<text x="56" y="317" text-anchor="end" font-size="11" fill="#444444">0.25</text>
+<line x1="64" y1="230" x2="656" y2="230" stroke="#eeeeee"/>
+<text x="56" y="234" text-anchor="end" font-size="11" fill="#444444">0.5</text>
+<line x1="64" y1="147" x2="656" y2="147" stroke="#eeeeee"/>
+<text x="56" y="151" text-anchor="end" font-size="11" fill="#444444">0.75</text>
+<line x1="64" y1="64" x2="656" y2="64" stroke="#eeeeee"/>
+<text x="56" y="68" text-anchor="end" font-size="11" fill="#444444">1</text>
+<text x="360" y="446" text-anchor="middle" font-size="13" fill="#222222">peak heap (MB)</text>
+<text x="18" y="230" text-anchor="middle" font-size="13" fill="#222222" transform="rotate(-90 18 230)">metric 1 score</text>
+<polyline points="64,79.14 335.33,79.14 458.67,79.14 532.67,138.3 656,79.14" fill="none" stroke="#16a34a" stroke-width="2"/>
+<circle cx="532.67" cy="138.3" r="4" fill="#16a34a"/>
+<text x="539.67" y="131.3" font-size="10" fill="#333333">0.5x</text>
+<circle cx="458.67" cy="79.14" r="4" fill="#16a34a"/>
+<text x="465.67" y="72.14" font-size="10" fill="#333333">0.75x</text>
+<circle cx="656" cy="79.14" r="4" fill="#16a34a"/>
+<text x="663" y="72.14" font-size="10" fill="#333333">1x</text>
+<circle cx="64" cy="79.14" r="4" fill="#16a34a"/>
+<text x="71" y="72.14" font-size="10" fill="#333333">1.25x</text>
+<circle cx="335.33" cy="79.14" r="4" fill="#16a34a"/>
+<text x="342.33" y="72.14" font-size="10" fill="#333333">1.5x</text>
+<rect x="516" y="70" width="12" height="12" fill="#16a34a"/>
+<text x="532" y="80" font-size="12" fill="#222222">resolution sweep</text>
+</svg>

@@ -1,0 +1,277 @@
+{
+  "metric": "metric-1 ablation: OCR heuristic vs ViT vs fused",
+  "model": "Xenova/mobileclip_s0",
+  "backend": "cpu",
+  "dtype": "fp32",
+  "textBank": {
+    "model": "Xenova/mobileclip_s0",
+    "prompts": 21,
+    "dim": 512,
+    "note": "Pre-computed offline; the CLIP text tower is never downloaded or run on the client."
+  },
+  "runtime": "node v24.18.0 win32/x64",
+  "timestamp": "2026-08-28T19:57:14.579Z",
+  "modelLoadMs": 422,
+  "config": {
+    "fusionWeight": 0.75,
+    "minSimilarity": 0.2,
+    "minConfidence": 0.35,
+    "note": "minSimilarity is the abstain gate and the one hand-calibrated number in this path; fusionWeight is argued from failure-mode asymmetry, not fitted (the sweep below is flat on this corpus). See screen-state.ts."
+  },
+  "latency": {
+    "perImageMedianMs": 40,
+    "perImageMinMs": 37,
+    "perImageMaxMs": 59
+  },
+  "conditions": {
+    "heuristic": {
+      "pages": 6,
+      "pageTypeAccuracy": 1,
+      "meanFactAccuracy": 0.9667,
+      "meanInteractiveRecall": 0.8889,
+      "meanKeyTextRecall": 0.9246,
+      "metric1Score": 0.9544
+    },
+    "vit": {
+      "pages": 6,
+      "pageTypeAccuracy": 1,
+      "meanFactAccuracy": 0.9667,
+      "meanInteractiveRecall": 0.8889,
+      "meanKeyTextRecall": 0.9246,
+      "metric1Score": 0.9544
+    },
+    "fused": {
+      "pages": 6,
+      "pageTypeAccuracy": 1,
+      "meanFactAccuracy": 0.9667,
+      "meanInteractiveRecall": 0.8889,
+      "meanKeyTextRecall": 0.9246,
+      "metric1Score": 0.9544
+    }
+  },
+  "pageTypeAccuracy": {
+    "heuristic": 1,
+    "vit": 1,
+    "fused": 1,
+    "ocrBlindHeuristic": 0,
+    "ocrBlindVit": 1
+  },
+  "weightSweep": [
+    {
+      "weight": 0,
+      "pages": 6,
+      "pageTypeAccuracy": 1,
+      "meanFactAccuracy": 0.9667,
+      "meanInteractiveRecall": 0.8889,
+      "meanKeyTextRecall": 0.9246,
+      "metric1Score": 0.9544
+    },
+    {
+      "weight": 0.25,
+      "pages": 6,
+      "pageTypeAccuracy": 1,
+      "meanFactAccuracy": 0.9667,
+      "meanInteractiveRecall": 0.8889,
+      "meanKeyTextRecall": 0.9246,
+      "metric1Score": 0.9544
+    },
+    {
+      "weight": 0.5,
+      "pages": 6,
+      "pageTypeAccuracy": 1,
+      "meanFactAccuracy": 0.9667,
+      "meanInteractiveRecall": 0.8889,
+      "meanKeyTextRecall": 0.9246,
+      "metric1Score": 0.9544
+    },
+    {
+      "weight": 0.75,
+      "pages": 6,
+      "pageTypeAccuracy": 1,
+      "meanFactAccuracy": 0.9667,
+      "meanInteractiveRecall": 0.8889,
+      "meanKeyTextRecall": 0.9246,
+      "metric1Score": 0.9544
+    },
+    {
+      "weight": 1,
+      "pages": 6,
+      "pageTypeAccuracy": 1,
+      "meanFactAccuracy": 0.9667,
+      "meanInteractiveRecall": 0.8889,
+      "meanKeyTextRecall": 0.9246,
+      "metric1Score": 0.9544
+    }
+  ],
+  "pages": [
+    {
+      "image": "login-form.png",
+      "expected": "login",
+      "heuristic": {
+        "pageType": "login",
+        "score": 0.9,
+        "source": "heuristic"
+      },
+      "vit": {
+        "pageType": "login",
+        "confidence": 0.9985,
+        "correct": true,
+        "latencyMs": 59,
+        "topSimilarity": 0.3244,
+        "abstained": false
+      },
+      "fused": {
+        "pageType": "login",
+        "score": 0.9,
+        "source": "fused"
+      },
+      "ocrBlind": {
+        "heuristicPageType": "unknown",
+        "vitPageType": "login",
+        "vitCorrect": true
+      }
+    },
+    {
+      "image": "dashboard.png",
+      "expected": "dashboard",
+      "heuristic": {
+        "pageType": "dashboard",
+        "score": 1,
+        "source": "heuristic"
+      },
+      "vit": {
+        "pageType": "dashboard",
+        "confidence": 0.9861,
+        "correct": true,
+        "latencyMs": 42,
+        "topSimilarity": 0.2747,
+        "abstained": false
+      },
+      "fused": {
+        "pageType": "dashboard",
+        "score": 1,
+        "source": "fused"
+      },
+      "ocrBlind": {
+        "heuristicPageType": "unknown",
+        "vitPageType": "dashboard",
+        "vitCorrect": true
+      }
+    },
+    {
+      "image": "invoice-table.png",
+      "expected": "table",
+      "heuristic": {
+        "pageType": "table",
+        "score": 1,
+        "source": "heuristic"
+      },
+      "vit": {
+        "pageType": "table",
+        "confidence": 0.9904,
+        "correct": true,
+        "latencyMs": 38,
+        "topSimilarity": 0.2626,
+        "abstained": false
+      },
+      "fused": {
+        "pageType": "table",
+        "score": 1,
+        "source": "fused"
+      },
+      "ocrBlind": {
+        "heuristicPageType": "unknown",
+        "vitPageType": "table",
+        "vitCorrect": true
+      }
+    },
+    {
+      "image": "article.png",
+      "expected": "article",
+      "heuristic": {
+        "pageType": "article",
+        "score": 1,
+        "source": "heuristic"
+      },
+      "vit": {
+        "pageType": "article",
+        "confidence": 0.744,
+        "correct": true,
+        "latencyMs": 37,
+        "topSimilarity": 0.2286,
+        "abstained": false
+      },
+      "fused": {
+        "pageType": "article",
+        "score": 1,
+        "source": "fused"
+      },
+      "ocrBlind": {
+        "heuristicPageType": "unknown",
+        "vitPageType": "article",
+        "vitCorrect": true
+      }
+    },
+    {
+      "image": "card-grid.png",
+      "expected": "grid",
+      "heuristic": {
+        "pageType": "grid",
+        "score": 1,
+        "source": "heuristic"
+      },
+      "vit": {
+        "pageType": "grid",
+        "confidence": 0.9767,
+        "correct": true,
+        "latencyMs": 39,
+        "topSimilarity": 0.2631,
+        "abstained": false
+      },
+      "fused": {
+        "pageType": "grid",
+        "score": 1,
+        "source": "fused"
+      },
+      "ocrBlind": {
+        "heuristicPageType": "unknown",
+        "vitPageType": "grid",
+        "vitCorrect": true
+      }
+    },
+    {
+      "image": "settings.png",
+      "expected": "settings",
+      "heuristic": {
+        "pageType": "settings",
+        "score": 0.8262,
+        "source": "heuristic"
+      },
+      "vit": {
+        "pageType": "settings",
+        "confidence": 0.9672,
+        "correct": true,
+        "latencyMs": 40,
+        "topSimilarity": 0.2795,
+        "abstained": false
+      },
+      "fused": {
+        "pageType": "settings",
+        "score": 0.8262,
+        "source": "fused"
+      },
+      "ocrBlind": {
+        "heuristicPageType": "unknown",
+        "vitPageType": "settings",
+        "vitCorrect": true
+      }
+    }
+  ],
+  "caveats": [
+    "The corpus is self-authored and synthetic; see bench/holdout/ for the held-out condition on pages this team did not create.",
+    "The ViT is zero-shot — the prompts are generic English and no page in this corpus was used to select or tune them.",
+    "int8/q8 weights destroy CLIP embedding geometry (measured 1/6 page-type accuracy vs 6/6 at fp32). Quantization is not automatically safe.",
+    "The abstain floor (minSimilarity 0.2) is calibrated on 13 pages. Its tightest margin is article.png at top similarity 0.229 — only 0.029 of headroom. Raising the floor would start rejecting correct answers on prose-heavy pages.",
+    "Every number here is from Node, not a browser. Node heap and the WASM execution provider are not Chrome's WebGPU path; see docs/vision/browser-verification.md."
+  ]
+}

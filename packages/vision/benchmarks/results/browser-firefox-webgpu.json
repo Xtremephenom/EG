@@ -1,0 +1,47 @@
+{
+  "kind": "role4-browser-cell",
+  "note": "One (browser, backend) cell, captured live in that browser by benchmarks/verification.html. Metrics only: no raw image, no recognized OCR text, no face boxes. Proves this cell and no other.",
+  "runtime": "firefox",
+  "backend": "webgpu",
+  "provenance": "live-session",
+  "capturedAt": "2026-08-30T17:50:53.601Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:154.0) Gecko/20100101 Firefox/154.0",
+  "webgpuPresent": true,
+  "detector": {
+    "model": "Xenova/detr-resnet-50",
+    "warmMedianMs": 1404,
+    "detectionCount": 1,
+    "ranAt": "2026-08-30T17:49:32.725Z"
+  },
+  "vit": {
+    "model": "Xenova/mobileclip_s0",
+    "dtype": "fp16",
+    "warmMedianMs": 200,
+    "pageType": "settings",
+    "ranAt": "2026-08-30T17:49:43.441Z"
+  },
+  "face": {
+    "attempted": true,
+    "available": true,
+    "detector": "MediaPipe BlazeFace (short-range)",
+    "count": 0,
+    "error": null
+  },
+  "roi": {
+    "ran": true,
+    "regionCount": 1,
+    "coverage": 1,
+    "savedFraction": 0,
+    "fullFrame": true,
+    "planMs": 0
+  },
+  "resource": {
+    "exposed": false
+  },
+  "image": {
+    "source": "default-synthetic",
+    "name": "test-image.png",
+    "width": 1920,
+    "height": 1080
+  }
+}

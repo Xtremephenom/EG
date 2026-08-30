@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EYEGLASS Role 4 — Browser Vision Benchmark (WebGPU / WASM)</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem; max-width: 900px; }
+    h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
+    p.sub { margin: 0 0 1rem; opacity: .75; font-size: .9rem; }
+    fieldset { border: 1px solid #8884; border-radius: 8px; margin: 0 0 1rem; padding: .75rem 1rem; }
+    legend { font-weight: 600; padding: 0 .4rem; }
+    label { display: inline-flex; flex-direction: column; font-size: .8rem; margin: .25rem .75rem .25rem 0; }
+    input, select { padding: .35rem .5rem; border-radius: 6px; border: 1px solid #8886; min-width: 8rem; }
+    button { padding: .5rem 1rem; border-radius: 6px; border: 1px solid #8886; cursor: pointer; font-size: .9rem; }
+    button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    #status { font-weight: 600; margin: .75rem 0; }
+    #log { font-family: ui-monospace, monospace; font-size: .78rem; white-space: pre-wrap;
+           background: #8881; border-radius: 6px; padding: .75rem; max-height: 220px; overflow: auto; }
+    #report { font-family: ui-monospace, monospace; font-size: .78rem; white-space: pre;
+              background: #0b1020; color: #d7e0ff; border-radius: 6px; padding: .75rem; overflow: auto; }
+    .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; }
+    .badge { display: inline-block; font-size: .72rem; padding: .15rem .5rem; border-radius: 999px; background: #8882; margin-left: .4rem; }
+    img#preview { max-width: 240px; max-height: 160px; border: 1px solid #8884; border-radius: 6px; display: block; margin-top: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>EYEGLASS Role 4 — Browser Vision Benchmark</h1>
+  <p class="sub">
+    Local, on-device object-detection latency &amp; resource benchmark via
+    transformers.js <b>4.2.0</b> (matches the Node runner). Prefers WebGPU, falls
+    back to WASM. Emits the same JSON schema as <code>bench:node</code> so browser
+    and Node numbers are directly comparable. Synthetic imagery only (§28).
+  </p>
+
+  <fieldset>
+    <legend>Configuration</legend>
+    <div class="row">
+      <label>Model
+        <input id="model" value="Xenova/detr-resnet-50" size="28" />
+      </label>
+      <label>Backend
+        <select id="backend">
+          <option value="auto" selected>auto (WebGPU → WASM)</option>
+          <option value="webgpu">webgpu (force)</option>
+          <option value="wasm">wasm (force)</option>
+        </select>
+      </label>
+      <label>dtype
+        <select id="dtype">
+          <option value="auto" selected>auto (fp16 GPU / fp32 CPU)</option>
+          <option value="fp16">fp16</option>
+          <option value="fp32">fp32</option>
+          <option value="q8">q8</option>
+        </select>
+      </label>
+      <label>Warmup runs
+        <input id="warmup" type="number" value="1" min="0" max="5" />
+      </label>
+      <label>Timed runs
+        <input id="runs" type="number" value="5" min="1" max="50" />
+      </label>
+    </div>
+    <div class="row">
+      <label>Benchmark image (defaults to ../tests/test-image.png)
+        <input id="image" type="file" accept="image/*" />
+      </label>
+    </div>
+    <img id="preview" alt="benchmark image preview" hidden />
+  </fieldset>
+
+  <div class="row">
+    <button id="run" class="primary">Run benchmark</button>
+    <button id="download" disabled>Download JSON</button>
+    <button id="copy" disabled>Copy JSON</button>
+    <span id="env" class="badge"></span>
+  </div>
+
+  <p id="status">Idle. Serve this folder over http:// (WebGPU needs a secure context) and click “Run benchmark”.</p>
+
+  <h3>Log</h3>
+  <div id="log"></div>
+
+  <h3>Report (JSON)</h3>
+  <pre id="report">// runs will appear here</pre>
+
+  <script type="module">
+    import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0";
+
+    // --- DOM ---
+    const $ = (id) => document.getElementById(id);
+    const statusEl = $("status"), logEl = $("log"), reportEl = $("report"), envEl = $("env");
+    const runBtn = $("run"), downloadBtn = $("download"), copyBtn = $("copy");
+    let lastReportJson = null;
+    let pickedFile = null;
+
+    $("image").addEventListener("change", (e) => { pickedFile = e.target.files?.[0] ?? null; });
+
+    function log(msg) { logEl.textContent += msg + "\n"; logEl.scrollTop = logEl.scrollHeight; }
+    function setStatus(msg) { statusEl.textContent = msg; }
+
+    // --- runtime detection ---
+    function detectRuntime() {
+      const ua = navigator.userAgent;
+      if (/Edg\//.test(ua)) return "edge";
+      if (/Firefox\//.test(ua)) return "firefox";
+      if (/Chrome\//.test(ua)) return "chrome";
+      if (/Safari\//.test(ua)) return "safari";
+      return "unknown";
+    }
+    envEl.textContent = detectRuntime() + (navigator.gpu ? " · WebGPU present" : " · no WebGPU");
+
+    // --- stats: identical math to benchmarks/bench-core.ts (keep in sync) ---
+    const round2 = (n) => Math.round(n * 100) / 100;
+    // 4dp for 0..1 scores: at 2dp a real 0.9969 publishes as a flat "1".
+    const round4 = (n) => Math.round(n * 10000) / 10000;
+
+    function summarizeTimings(times) {
+      const clean = times.filter((t) => Number.isFinite(t));
+      const n = clean.length;
+      if (n === 0) return { count: 0, averageMs: 0, medianMs: 0, minMs: 0, maxMs: 0, p95Ms: 0, stdDevMs: 0 };
+      const sorted = [...clean].sort((a, b) => a - b);
+      const sum = sorted.reduce((s, v) => s + v, 0);
+      const average = sum / n;
+      const median = n % 2 === 1 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+      const variance = sorted.reduce((s, v) => s + (v - average) ** 2, 0) / n;
+      const p95Index = Math.min(n - 1, Math.ceil(0.95 * n) - 1);
+      return {
+        count: n, averageMs: round2(average), medianMs: round2(median),
+        minMs: round2(sorted[0]), maxMs: round2(sorted[n - 1]),
+        p95Ms: round2(sorted[p95Index]), stdDevMs: round2(Math.sqrt(variance)),
+      };
+    }
+    function summarizeConfidence(values) {
+      const clean = values.filter((v) => Number.isFinite(v));
+      if (clean.length === 0) return undefined;
+      const sum = clean.reduce((s, v) => s + v, 0);
+      return { mean: round4(sum / clean.length), min: round4(Math.min(...clean)), max: round4(Math.max(...clean)) };
+    }
+    async function timeRuns(fn, { warmup = 1, runs = 5 }) {
+      let firstMs = 0;
+      for (let i = 0; i < Math.max(warmup, 1); i++) {
+        const s = performance.now(); await fn(); const e = performance.now();
+        if (i === 0) firstMs = e - s;
+      }
+      const warmTimes = [];
+      for (let i = 0; i < runs; i++) { const s = performance.now(); await fn(); warmTimes.push(performance.now() - s); }
+      return { firstMs, warmTimes };
+    }
+    function memoryInfo() {
+      const m = performance.memory;
+      if (!m) return undefined;
+      const MB = 1024 * 1024;
+      return { usedMB: round2(m.usedJSHeapSize / MB), totalMB: round2(m.totalJSHeapSize / MB), limitMB: round2(m.jsHeapSizeLimit / MB) };
+    }
+
+    // --- image loading (default corpus image, or user-picked) ---
+    async function loadImage() {
+      if (pickedFile) {
+        const url = URL.createObjectURL(pickedFile);
+        return await decode(url, true);
+      }
+      // Default: the checked-in synthetic dashboard next to the tests.
+      try {
+        return await decode("../tests/test-image.png", false);
+      } catch {
+        throw new Error("No image. Pick a file, or serve the package root so ../tests/test-image.png resolves.");
+      }
+    }
+    function decode(url, revoke) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          const preview = $("preview"); preview.src = url; preview.hidden = false;
+          resolve({ url, width: img.naturalWidth, height: img.naturalHeight, revoke: revoke ? () => URL.revokeObjectURL(url) : () => {} });
+        };
+        img.onerror = () => reject(new Error("image load failed: " + url));
+        img.src = url;
+      });
+    }
+
+    // --- backend resolution: mirrors vision-engine detectBackend/fallbackOrder ---
+    function resolveOrder(pref) {
+      if (pref === "wasm") return ["wasm"];
+      if (pref === "webgpu") return ["webgpu"];
+      // auto: prefer webgpu when the adapter exists, else wasm.
+      return navigator.gpu ? ["webgpu", "wasm"] : ["wasm"];
+    }
+    function dtypeFor(device, chosen) {
+      if (chosen && chosen !== "auto") return chosen;
+      return device === "webgpu" ? "fp16" : "fp32";
+    }
+
+    async function buildDetector(model, order, dtypeChoice) {
+      let lastErr;
+      for (const device of order) {
+        const dtype = dtypeFor(device, dtypeChoice);
+        try {
+          log(`loading ${model} on ${device} (${dtype})…`);
+          const t0 = performance.now();
+          const detector = await pipeline("object-detection", model, { device, dtype });
+          const loadMs = performance.now() - t0;
+          log(`loaded on ${device} in ${loadMs.toFixed(0)}ms`);
+          return { detector, device, dtype, loadMs };
+        } catch (err) {
+          lastErr = err;
+          log(`backend ${device} failed: ${err?.message ?? err} — trying next`);
+        }
+      }
+      throw new Error(`all backends failed (${order.join(", ")}): ${lastErr?.message ?? lastErr}`);
+    }
+
+    async function run() {
+      runBtn.disabled = true; downloadBtn.disabled = true; copyBtn.disabled = true;
+      logEl.textContent = ""; reportEl.textContent = "// running…";
+      try {
+        const model = $("model").value.trim();
+        const pref = $("backend").value;
+        const dtypeChoice = $("dtype").value;
+        const warmup = Math.max(0, Number($("warmup").value) || 0);
+        const runs = Math.max(1, Number($("runs").value) || 1);
+
+        setStatus("Loading benchmark image…");
+        const img = await loadImage();
+        log(`image ${img.width}x${img.height}`);
+
+        setStatus("Loading model…");
+        const order = resolveOrder(pref);
+        const { detector, device, dtype, loadMs } = await buildDetector(model, order, dtypeChoice);
+
+        setStatus(`Benchmarking on ${device}…`);
+        const detectionCounts = [], confidences = [];
+        const once = async () => {
+          const out = await detector(img.url);
+          const arr = Array.isArray(out) ? out : [];
+          detectionCounts.push(arr.length);
+          for (const d of arr) if (typeof d?.score === "number") confidences.push(d.score);
+        };
+
+        const { firstMs, warmTimes } = await timeRuns(once, { warmup, runs });
+        img.revoke();
+
+        const warm = summarizeTimings(warmTimes);
+        const conf = summarizeConfidence(confidences);
+        const detAvg = detectionCounts.length ? round2(detectionCounts.reduce((s, v) => s + v, 0) / detectionCounts.length) : undefined;
+
+        const report = {
+          model, dtype, backend: device, runtime: detectRuntime(),
+          resolution: [img.width, img.height],
+          notes: `browser transformers.js@4.2.0; ${navigator.userAgent}`,
+          timestamp: new Date().toISOString(),
+          modelLoadMs: round2(loadMs),
+          firstInferenceMs: round2(firstMs),
+          warm,
+          detectionCountAvg: detAvg,
+          memory: memoryInfo(),
+        };
+        if (conf) report.confidence = conf;
+
+        lastReportJson = JSON.stringify(report, null, 2);
+        reportEl.textContent = lastReportJson;
+        setStatus(`Done — ${device} ${dtype}: warm median ${warm.medianMs}ms over ${warm.count} runs (avg detections ${detAvg ?? 0}).`);
+        downloadBtn.disabled = false; copyBtn.disabled = false;
+      } catch (err) {
+        console.error(err);
+        reportEl.textContent = "// error";
+        setStatus("ERROR: " + (err?.message ?? err));
+      } finally {
+        runBtn.disabled = false;
+      }
+    }
+
+    downloadBtn.addEventListener("click", () => {
+      if (!lastReportJson) return;
+      const blob = new Blob([lastReportJson], { type: "application/json" });
+      const a = document.createElement("a");
+      const rt = detectRuntime();
+      a.href = URL.createObjectURL(blob);
+      a.download = `browser-${rt}-bench.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    copyBtn.addEventListener("click", async () => {
+      if (lastReportJson) { await navigator.clipboard.writeText(lastReportJson); setStatus("JSON copied to clipboard."); }
+    });
+    runBtn.addEventListener("click", run);
+  </script>
+</body>
+</html>

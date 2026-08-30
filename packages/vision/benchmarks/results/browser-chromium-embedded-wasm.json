@@ -1,0 +1,29 @@
+{
+  "kind": "role4-browser-cell",
+  "note": "One (browser, backend) cell, captured live in that browser by benchmarks/verification.html. Metrics only: no raw image and no recognized OCR text. Proves this cell and no other.",
+  "runtime": "chromium-embedded",
+  "backend": "wasm",
+  "provenance": "live-session",
+  "capturedAt": "2026-08-28T13:37:25.802Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.37937.3 Chrome/148.0.7778.280 Electron/42.10.0 Safari/537.36 MSIX",
+  "webgpuPresent": true,
+  "detector": {
+    "model": "Xenova/detr-resnet-50",
+    "warmMedianMs": 5841.399999991059,
+    "detectionCount": 1,
+    "ranAt": "2026-08-28T13:37:22.826Z"
+  },
+  "vit": {
+    "model": "Xenova/mobileclip_s0",
+    "dtype": "fp32",
+    "warmMedianMs": 238.79999999701977,
+    "pageType": "form",
+    "ranAt": "2026-08-28T13:37:24.375Z"
+  },
+  "resource": {
+    "exposed": true,
+    "jsHeapUsedMB": 164.5,
+    "jsHeapTotalMB": 167.1,
+    "jsHeapLimitMB": 4096
+  }
+}

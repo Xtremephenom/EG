@@ -1,0 +1,102 @@
+{
+  "engine": "tesseract.js",
+  "lang": "eng",
+  "runtime": "node v24.18.0 win32/x64",
+  "timestamp": "2026-08-25T22:56:07.335Z",
+  "pages": [
+    {
+      "image": "login-form.png",
+      "detections": 5,
+      "meanConfidence": 0.96,
+      "prf": {
+        "precision": 1,
+        "recall": 0.8462,
+        "f1": 0.9167,
+        "truePositives": 11,
+        "falsePositives": 0,
+        "falseNegatives": 2
+      },
+      "cer": 0.0959
+    },
+    {
+      "image": "dashboard.png",
+      "detections": 4,
+      "meanConfidence": 0.96,
+      "prf": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "truePositives": 14,
+        "falsePositives": 0,
+        "falseNegatives": 0
+      },
+      "cer": 0.3171
+    },
+    {
+      "image": "invoice-table.png",
+      "detections": 5,
+      "meanConfidence": 0.96,
+      "prf": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "truePositives": 16,
+        "falsePositives": 0,
+        "falseNegatives": 0
+      },
+      "cer": 0
+    },
+    {
+      "image": "article.png",
+      "detections": 6,
+      "meanConfidence": 0.95,
+      "prf": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "truePositives": 34,
+        "falsePositives": 0,
+        "falseNegatives": 0
+      },
+      "cer": 0
+    },
+    {
+      "image": "card-grid.png",
+      "detections": 3,
+      "meanConfidence": 0.96,
+      "prf": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "truePositives": 14,
+        "falsePositives": 0,
+        "falseNegatives": 0
+      },
+      "cer": 0.3158
+    },
+    {
+      "image": "settings.png",
+      "detections": 3,
+      "meanConfidence": 0.96,
+      "prf": {
+        "precision": 1,
+        "recall": 0.7143,
+        "f1": 0.8333,
+        "truePositives": 5,
+        "falsePositives": 0,
+        "falseNegatives": 2
+      },
+      "cer": 0.2167
+    }
+  ],
+  "overall": {
+    "precision": 1,
+    "recall": 0.9592,
+    "f1": 0.9792,
+    "truePositives": 94,
+    "falsePositives": 0,
+    "falseNegatives": 4
+  },
+  "meanCER": 0.1576,
+  "elapsedMs": 696
+}

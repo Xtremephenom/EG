@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EYEGLASS — Local Vision</title>
+  <!--
+    EYEGLASS — Local Vision: the interactive, human-facing face of Role 4.
+
+    WHAT THIS IS. Paste / drop / pick any screenshot and watch the SHIPPED
+    pipeline read it: createDefaultPipeline() -> perceive() -> summarizeScreen()
+    -> toVisualContext(), all imported from ./dist/vision-browser.js, which
+    esbuild builds straight from src/. There is no second inference path in this
+    file and no second interpretation of the result: every box, page type, fact,
+    count and millisecond on screen is a field the pipeline returned.
+
+    WHAT THIS IS NOT. Not a benchmark. It runs one image, once, on whatever
+    machine and backend you happen to have, so its timings are labelled
+    "current run" and are never written anywhere. The scored artifacts under
+    benchmarks/results/ are produced by verification.html and the Node
+    harnesses; this page reads none of them and writes none of them.
+
+    EPHEMERAL BY DESIGN. The image is decoded to a canvas in this tab. There is
+    deliberately NO save / export / download control anywhere in this file, so
+    an exploratory screenshot cannot become a repository artifact by accident,
+    and recognized text or face geometry cannot reach disk. Model weights are
+    fetched from a CDN on first use — that is a real network request, and the
+    banner says so rather than claiming "zero network".
+  -->
+  <style>
+    :root {
+      --bg:#080c18; --panel:#0f1730; --panel2:#131d3c; --line:#26314f;
+      --ink:#e9edfb; --dim:#96a1c2; --accent:#6366f1;
+      --t-text:#38bdf8; --t-ui:#fbbf24; --t-face:#e879f9; --t-sens:#fb7185;
+      --ok:#22c55e; --warn:#f59e0b; --err:#f87171;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-size:14px; line-height:1.5;
+           font-family: system-ui, "Segoe UI", sans-serif; padding-bottom:3rem; }
+    .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+    a { color:#93c5fd; }
+    .grow { flex:1 1 auto; }
+
+    /* ---------- header ---------- */
+    header.top { display:flex; flex-wrap:wrap; gap:.6rem 1rem; align-items:center;
+      padding:.8rem 1.25rem; border-bottom:1px solid var(--line); background:var(--panel); }
+    header.top h1 { margin:0; font-size:1.05rem; letter-spacing:.02em; font-weight:650; }
+    header.top h1 em { color:var(--dim); font-style:normal; font-weight:400; }
+    .pill { display:inline-flex; align-items:center; gap:.4rem; font-size:.7rem; font-weight:700;
+      letter-spacing:.06em; text-transform:uppercase; border:1px solid var(--line);
+      border-radius:999px; padding:.25rem .6rem; white-space:nowrap; }
+    .pill .dot { width:.5rem; height:.5rem; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px #22c55e33; }
+    .note { font-size:.74rem; color:var(--dim); }
+
+    /* ---------- flow strip: the 10-second explanation ---------- */
+    .flow { display:flex; align-items:stretch; gap:.4rem; flex-wrap:wrap;
+      padding:.7rem 1.25rem; border-bottom:1px solid var(--line); background:var(--panel2); }
+    .fbox { border:1px solid var(--line); border-radius:8px; padding:.35rem .6rem; min-width:7.5rem;
+      background:#0c142c; opacity:.45; transition:opacity .2s, border-color .2s, box-shadow .2s; }
+    .fbox.on { opacity:1; border-color:var(--accent); box-shadow:0 0 0 1px #6366f155 inset; }
+    .fbox.done { opacity:1; border-color:#22c55e66; }
+    .fbox b { display:block; font-size:.7rem; letter-spacing:.05em; text-transform:uppercase; }
+    .fbox span { font-size:.68rem; color:var(--dim); }
+    .farrow { align-self:center; color:var(--dim); font-size:1.1rem; }
+    .fsplit { display:flex; flex-direction:column; gap:.35rem; }
+
+    /* ---------- layout ---------- */
+    main { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:1rem;
+      padding:1rem 1.25rem; align-items:start; }
+    @media (max-width:1040px) { main { grid-template-columns:minmax(0,1fr); } }
+    .col { display:flex; flex-direction:column; gap:.85rem; min-width:0; }
+
+    section.card { border:1px solid var(--line); border-radius:10px; background:var(--panel);
+      overflow:hidden; min-width:0; }
+    section.card > h2 { margin:0; padding:.55rem .8rem; font-size:.76rem; letter-spacing:.07em;
+      text-transform:uppercase; font-weight:700; background:var(--panel2);
+      border-bottom:1px solid var(--line); display:flex; gap:.5rem; align-items:center; }
+    section.card > h2 .count { color:var(--dim); font-weight:500; letter-spacing:0; text-transform:none; }
+    .body { padding:.7rem .8rem; }
+    .tag { font-size:.62rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
+      border-radius:999px; padding:.1rem .45rem; border:1px solid var(--line); color:var(--dim); }
+    .tag.warn { color:var(--warn); border-color:#f59e0b66; }
+
+    /* ---------- dropzone ---------- */
+    .drop { border:2px dashed var(--line); border-radius:12px; padding:2.2rem 1rem; text-align:center;
+      background:#0b122a; transition:border-color .15s, background .15s; }
+    .drop.hot { border-color:var(--accent); background:#141d3f; }
+    .drop h3 { margin:.2rem 0 .35rem; font-size:1rem; }
+    .kbd { font-family:ui-monospace,monospace; font-size:.78rem; border:1px solid var(--line);
+      border-radius:5px; padding:.1rem .35rem; background:#0c142c; }
+    /* ---------- image plate + overlay ---------- */
+    .plate { position:relative; display:block; border:1px solid var(--line); border-radius:10px;
+      overflow:hidden; background:#fff; line-height:0; }
+    .plate canvas { display:block; width:100%; height:auto; }
+    .plate svg { position:absolute; inset:0; width:100%; height:100%; }
+    .plate svg rect { fill:transparent; cursor:pointer; }
+    .plate svg rect.hit { fill:#ffffff01; }
+    .tip { position:absolute; z-index:3; pointer-events:none; background:#050914ee; color:#fff;
+      border:1px solid var(--line); border-radius:6px; padding:.25rem .45rem; font-size:.68rem;
+      white-space:nowrap; transform:translateY(-105%); display:none; max-width:min(22rem,90%);
+      overflow:hidden; text-overflow:ellipsis; }
+    .tip.below { transform:translateY(4px); }
+
+    /* ---------- controls ---------- */
+    .row { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+    button { font:inherit; font-size:.82rem; padding:.42rem .85rem; border-radius:7px; cursor:pointer;
+      border:1px solid var(--line); background:#101a38; color:var(--ink); }
+    button:hover:not(:disabled) { border-color:var(--accent); }
+    button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    select { font:inherit; font-size:.78rem; padding:.3rem .4rem; border-radius:6px;
+      border:1px solid var(--line); background:#101a38; color:var(--ink); }
+    label.chk { display:inline-flex; align-items:center; gap:.3rem; font-size:.78rem; color:var(--dim); }
+    label.fld { display:inline-flex; flex-direction:column; gap:.15rem; font-size:.68rem;
+      letter-spacing:.04em; text-transform:uppercase; color:var(--dim); }
+
+    /* ---------- detection list ---------- */
+    .list { max-height:22rem; overflow:auto; }
+    .item { display:grid; grid-template-columns:3.1rem 1fr auto; gap:.45rem; align-items:baseline;
+      padding:.35rem .8rem; border-bottom:1px solid #1b2440; cursor:pointer; }
+    .item:hover, .item.hot { background:#18224a; }
+    .item.sel { background:#1e2a5c; box-shadow:inset 2px 0 0 var(--accent); }
+    .item .id { font-size:.68rem; color:var(--dim); font-family:ui-monospace,monospace; }
+    .item .ty { font-size:.7rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+    .item .bb { font-size:.68rem; color:var(--dim); font-family:ui-monospace,monospace; }
+    .item .cf { font-size:.72rem; font-family:ui-monospace,monospace; }
+    .item .tx { font-size:.72rem; color:#cbd5f5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .sw { display:inline-block; width:.55rem; height:.55rem; border-radius:2px; margin-right:.3rem; }
+    .c-text { color:var(--t-text); } .bg-text { background:var(--t-text); }
+    .c-ui_element { color:var(--t-ui); } .bg-ui_element { background:var(--t-ui); }
+    .c-face { color:var(--t-face); } .bg-face { background:var(--t-face); }
+    .c-sensitive_candidate { color:var(--t-sens); } .bg-sensitive_candidate { background:var(--t-sens); }
+    /* ---------- key/value panels ---------- */
+    .kv { display:grid; grid-template-columns:auto 1fr; gap:.2rem .8rem; font-size:.8rem; }
+    .kv dt { color:var(--dim); font-size:.72rem; letter-spacing:.03em; text-transform:uppercase;
+      white-space:nowrap; margin:0; }
+    .kv dd { margin:0; font-family:ui-monospace,monospace; overflow-wrap:anywhere; }
+    .yes { color:var(--ok); font-weight:600; } .no { color:var(--dim); }
+    .chips { display:flex; flex-wrap:wrap; gap:.25rem; }
+    .chips span { font-size:.68rem; font-family:ui-monospace,monospace; border:1px solid var(--line);
+      border-radius:5px; padding:.05rem .3rem; background:#0c142c; }
+    .banner { border-radius:8px; padding:.5rem .7rem; font-size:.78rem; margin:0 0 .6rem; }
+    .banner.err { background:#7f1d1d55; border:1px solid #ef444488; }
+    .banner.warn { background:#78350f55; border:1px solid #f59e0b88; }
+    .banner.info { background:#1e3a8a44; border:1px solid #3b82f688; }
+    ul.tight { margin:.2rem 0 0; padding-left:1.1rem; font-size:.76rem; }
+    ul.tight li { margin:.1rem 0; }
+
+    /* ---------- boundary diagram ---------- */
+    .bnd { display:grid; grid-template-columns:1fr auto 1fr; gap:.5rem; align-items:center; font-size:.74rem; }
+    .bnd .box { border:1px solid var(--line); border-radius:8px; padding:.4rem .55rem; background:#0c142c; }
+    .bnd .box b { display:block; font-family:ui-monospace,monospace; font-size:.74rem; }
+    .bnd .box span { color:var(--dim); font-size:.68rem; }
+
+    /* ---------- footer status bar ---------- */
+    footer.bar { position:fixed; bottom:0; left:0; right:0; z-index:5; display:flex; flex-wrap:wrap;
+      gap:.3rem 1.2rem; align-items:center; padding:.35rem 1.25rem; font-size:.74rem;
+      background:#0a1128f2; border-top:1px solid var(--line); backdrop-filter:blur(6px); }
+    footer.bar b { font-family:ui-monospace,monospace; font-weight:600; }
+    footer.bar .k { color:var(--dim); text-transform:uppercase; letter-spacing:.05em; font-size:.66rem; }
+    .hide { display:none !important; }
+  </style>
+</head>
+<body>
+<header class="top">
+  <h1>EYEGLASS <em>— Local Vision</em></h1>
+  <span class="tag">Role 4 · interactive demo</span>
+  <span class="grow"></span>
+  <span class="pill" title="The image is decoded to a canvas in this tab and is never uploaded."><span class="dot"></span> processed locally</span>
+</header>
+
+<p class="note" style="margin:.55rem 1.25rem;">
+  Give it any screenshot; it runs the <b>same pipeline</b> the benchmarks run
+  (<code class="mono">createDefaultPipeline → perceive → summarizeScreen → toVisualContext</code>)
+  and shows you exactly what came back — nothing added, nothing interpreted twice.
+  <b>Honest about the network:</b> your image never leaves this tab, but the first run
+  <b>downloads model weights</b> from the jsDelivr / Hugging Face CDNs. After that, inference is on-device.
+  This page writes <b>nothing</b> to disk: it is a playground, not a benchmark, and it cannot
+  touch the artifacts in <code class="mono">benchmarks/results/</code>.
+</p>
+
+<!-- The 10-second explanation. Stages light up from the REAL run sequence. -->
+<div class="flow" id="flow">
+  <div class="fbox" data-st="input"><b>1 · Screenshot</b><span>paste · drop · pick</span></div>
+  <div class="farrow">→</div>
+  <div class="fbox" data-st="load"><b>2 · Local models</b><span>detector · OCR · ViT · face</span></div>
+  <div class="farrow">→</div>
+  <div class="fbox" data-st="perceive"><b>3 · perceive()</b><span>pixels → detections</span></div>
+  <div class="farrow">→</div>
+  <div class="fsplit">
+    <div class="fbox" data-st="detections"><b>VisionDetection[]</b><span>→ Role 5 · Privacy</span></div>
+    <div class="fbox" data-st="context"><b>ScreenState + VisualContext</b><span>→ the agent</span></div>
+  </div>
+</div>
+
+<main>
+  <!-- ============ LEFT: input / original + overlay ============ -->
+  <div class="col">
+    <section class="card">
+      <h2>Original screen <span class="count" id="imgMeta">no image yet</span></h2>
+      <div class="body">
+        <div id="dropzone" class="drop">
+          <h3>Paste or drop a screenshot</h3>
+          <p class="note" style="margin:.2rem 0 .8rem;">
+            <span class="kbd">Ctrl</span> + <span class="kbd">V</span> to paste · drag a file anywhere on this page · or choose one
+          </p>
+          <div class="row" style="justify-content:center;">
+            <button id="pick">Choose image…</button>
+            <button id="useFixture" title="tests/test-image.png — a synthetic, PII-free citizen-services dashboard that ships with the repo">Use the bundled synthetic dashboard</button>
+          </div>
+          <input id="file" type="file" accept="image/*" class="hide" />
+        </div>
+
+        <div id="plateWrap" class="hide">
+          <div class="plate" id="plate">
+            <canvas id="shot" width="1" height="1"></canvas>
+            <svg id="ov" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="tip" id="tip"></div>
+          </div>
+          <div class="row" style="margin-top:.55rem; justify-content:space-between;">
+            <span class="note mono" id="legend"></span>
+            <button id="clear">Clear image</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Run it</h2>
+      <div class="body">
+        <div id="msg"></div>
+        <div class="row">
+          <button id="run" class="primary" disabled>Analyze locally</button>
+          <span id="runNote" class="note">load an image first</span>
+        </div>
+        <div class="row" style="margin-top:.6rem;">
+          <label class="fld">backend
+            <select id="backend">
+              <option value="auto" selected>auto (WebGPU → WASM)</option>
+              <option value="webgpu">webgpu</option>
+              <option value="wasm">wasm</option>
+            </select>
+          </label>
+          <label class="fld">object detector
+            <select id="model">
+              <option value="Xenova/detr-resnet-50" selected>Xenova/detr-resnet-50</option>
+              <option value="Xenova/yolos-tiny">Xenova/yolos-tiny</option>
+            </select>
+          </label>
+          <div style="display:flex; flex-direction:column; gap:.1rem;">
+            <span class="note" style="font-size:.66rem; letter-spacing:.04em; text-transform:uppercase;">stages</span>
+            <div class="row">
+              <label class="chk"><input type="checkbox" id="sOcr" checked /> OCR</label>
+              <label class="chk"><input type="checkbox" id="sVision" checked /> detector</label>
+              <label class="chk"><input type="checkbox" id="sVit" checked /> ViT page-type</label>
+              <label class="chk"><input type="checkbox" id="sFace" checked /> faces</label>
+            </div>
+          </div>
+        </div>
+        <p class="note" style="margin:.6rem 0 0;">
+          Turning a stage off is the honest way to see what it contributes: OCR alone, or the
+          ViT with OCR withheld entirely. Every stage that fails to load is <b>named</b> below rather
+          than silently dropped.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ RIGHT: the pipeline's own output ============ -->
+  <div class="col">
+    <section class="card" id="cDet">
+      <h2>Vision detections <span class="count" id="detCount">—</span></h2>
+      <div class="list" id="detList"></div>
+      <div class="body" style="border-top:1px solid var(--line);">
+        <div id="detSel" class="note">Hover a row or a box to link the two. Click to lock the selection.</div>
+      </div>
+    </section>
+    <section class="card" id="cScreen">
+      <h2>Screen state <span class="count">metric 1 — what is on this screen</span></h2>
+      <div class="body"><dl class="kv" id="screenKv"><dd class="note">no run yet</dd></dl></div>
+    </section>
+
+    <section class="card" id="cCtx">
+      <h2>Visual context <span class="count" id="ctxCount">—</span></h2>
+      <div class="body" id="ctxBody"><span class="note">no run yet</span></div>
+    </section>
+
+    <section class="card">
+      <h2>Where this goes</h2>
+      <div class="body">
+        <div class="bnd">
+          <div class="box"><b>VisionDetection[]</b><span>every box above, geometry + confidence + source</span></div>
+          <div class="farrow">→</div>
+          <div class="box"><b>Role 5 · Privacy</b><span>decides what is sensitive and what gets redacted</span></div>
+        </div>
+        <div class="bnd" style="margin-top:.45rem;">
+          <div class="box"><b>ScreenState + VisualContext</b><span>page type, state facts, <span class="mono">v_N</span> element ids</span></div>
+          <div class="farrow">→</div>
+          <div class="box"><b>The agent</b><span>acts by id, never by CSS selector</span></div>
+        </div>
+        <p class="note" style="margin:.55rem 0 0;">
+          Role 4 is the <b>eye</b>. A <code class="mono">sensitive_candidate</code> here is a
+          <i>detection type</i>, not a verdict — nothing on this page is a privacy or redaction
+          decision, and this page makes none.
+        </p>
+      </div>
+    </section>
+
+    <section class="card" id="cPerf">
+      <h2>Current run <span class="tag warn">exploratory · not a benchmark</span></h2>
+      <div class="body"><dl class="kv" id="perfKv"><dd class="note">no run yet</dd></dl>
+        <p class="note" style="margin:.55rem 0 0;">
+          One image, one run, this machine, this browser — wall-clock, so it moves between runs.
+          The scored latency numbers live in <code class="mono">benchmarks/results/</code> and are
+          produced by <a href="verification.html">verification.html</a> and the Node harnesses.
+          Nothing measured here is saved.
+        </p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="bar">
+  <span class="pill"><span class="dot"></span> local</span>
+  <span><span class="k">backend</span> <b id="fBackend">—</b></span>
+  <span><span class="k">detections</span> <b id="fDet">—</b></span>
+  <span><span class="k">page type</span> <b id="fPage">—</b></span>
+  <span><span class="k">vision</span> <b id="fVision">—</b></span>
+  <span><span class="k">ocr</span> <b id="fOcr">—</b></span>
+  <span><span class="k">vit</span> <b id="fVit">—</b></span>
+  <span><span class="k">face</span> <b id="fFace">—</b></span>
+  <span><span class="k">wall clock</span> <b id="fTotal">—</b></span>
+  <span class="grow"></span>
+  <span class="note">exploratory run · nothing written to disk</span>
+</footer>
+<script type="importmap">
+{
+  "imports": {
+    "@huggingface/transformers": "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0",
+    "tesseract.js": "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/+esm",
+    "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/+esm"
+  }
+}
+</script>
+
+<script type="module">
+  /*
+    Everything below this line is glue: input handling, an SVG overlay and DOM
+    formatting. The ONLY inference is the four calls into the bundle imported
+    here, and every number rendered is read straight off their return values —
+    there is no second model, no heuristic of this page's own, and no field
+    invented for the sake of a nicer panel. If the pipeline does not return it,
+    it is not on screen.
+  */
+  import {
+    createDefaultPipeline,
+    createMediaPipeFaceDetector,
+    faceCandidatesFromDetections,
+    summarizeScreen,
+    toVisualContext,
+    validateVisualContext,
+  } from "./dist/vision-browser.js";
+
+  const $ = (id) => document.getElementById(id);
+  const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ESCAPES[c]);
+  const ms = (n) =>
+    !Number.isFinite(n) ? "—" : n >= 1000 ? (n / 1000).toFixed(2) + " s" : Math.round(n) + " ms";
+  const pct = (n) => (Number.isFinite(n) ? (n * 100).toFixed(0) + "%" : "—");
+  const num = (n) => (Number.isFinite(n) ? String(n) : "—");
+  const bb = (b) => (Array.isArray(b) ? "[" + b.map((v) => Math.round(v)).join(", ") + "]" : "—");
+  const yesno = (v) => (v ? '<span class="yes">yes</span>' : '<span class="no">no</span>');
+  const kb = (n) =>
+    !Number.isFinite(n) ? "—" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+  const clip = (s, n = 70) => {
+    const t = String(s).replace(/\s+/g, " ").trim();
+    return t.length > n ? t.slice(0, n - 1) + "…" : t;
+  };
+  const errText = (e) => (e && e.message ? String(e.message) : String(e));
+  const fmtType = (t) => (t ? String(t).split("/")[1].toUpperCase() : "unknown");
+
+  const TYPE_COLOR = {
+    text: "#38bdf8", ui_element: "#fbbf24", face: "#e879f9", sensitive_candidate: "#fb7185",
+  };
+  /* Formats the <canvas> decode path can actually accept. */
+  const ACCEPT = /^image\/(png|jpe?g|webp|gif|bmp|avif|x-icon|vnd\.microsoft\.icon)$/i;
+
+  /* The whole page is this much state. Nothing here is persisted anywhere. */
+  const state = {
+    meta: null,      // real metadata of the supplied image, never fabricated
+    context: null,   // VisualContext, exactly as toVisualContext() returned it
+    screen: null,    // ScreenState, exactly as summarizeScreen() returned it
+    run: null,       // timings + backend of the CURRENT run; not written to disk
+    sel: null,       // locked v_N id
+    hot: null,       // hovered v_N id
+    busy: false,
+  };
+
+  // ---------- the flow strip ------------------------------------------------
+  const STAGES = ["input", "load", "perceive", "detections", "context"];
+  function flow(stage, cls) {
+    const el = document.querySelector('.fbox[data-st="' + stage + '"]');
+    if (!el) return;
+    el.classList.remove("on", "done");
+    if (cls) el.classList.add(cls);
+  }
+  function flowReset(keepInput) {
+    for (const s of STAGES) flow(s, keepInput && s === "input" ? "done" : null);
+  }
+
+  function banner(kind, html) {
+    $("msg").innerHTML = html ? '<div class="banner ' + kind + '">' + html + "</div>" : "";
+  }
+
+  // ---------- DOM helpers the pipeline needs injected ----------------------
+  // src/ is deliberately DOM-free, so decoding and cropping live in the page.
+  // These are byte-identical in intent to verification.html's versions: same
+  // contract, same clamping, so the demo cannot accidentally feed the pipeline
+  // something the harness never would.
+  function decodeToCanvas(url, revoke, target) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = target || document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        c.getContext("2d").drawImage(img, 0, 0);
+        if (revoke) URL.revokeObjectURL(url);
+        resolve(c);
+      };
+      img.onerror = () => reject(new Error("The browser could not decode it."));
+      img.src = url;
+    });
+  }
+  function cropRegion(input, region, _index, scale) {
+    const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const [x, y, w, h] = region;
+    const out = document.createElement("canvas");
+    out.width = Math.max(1, Math.round(w * s));
+    out.height = Math.max(1, Math.round(h * s));
+    out.getContext("2d").drawImage(input, x, y, w, h, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  // ---------- input: paste / drop / pick -----------------------------------
+  function resetResults() {
+    state.context = null; state.screen = null; state.run = null; state.sel = null; state.hot = null;
+    $("ov").innerHTML = "";
+    $("tip").style.display = "none";
+    $("detList").innerHTML = "";
+    $("detCount").textContent = "—";
+    $("detSel").innerHTML = '<span class="note">Hover a row or a box to link the two. Click to lock the selection.</span>';
+    $("screenKv").innerHTML = '<dd class="note">no run yet</dd>';
+    $("ctxCount").textContent = "—";
+    $("ctxBody").innerHTML = '<span class="note">no run yet</span>';
+    $("perfKv").innerHTML = '<dd class="note">no run yet</dd>';
+    $("legend").textContent = "";
+    for (const id of ["fBackend","fDet","fPage","fVision","fOcr","fVit","fFace","fTotal"]) $(id).textContent = "—";
+  }
+
+  async function accept(blob, name, source) {
+    if (state.busy) return;
+    if (blob.type && !ACCEPT.test(blob.type)) {
+      banner("err", "<b>Unsupported image format.</b> Got <code class=\"mono\">" + esc(blob.type) +
+        "</code> — this page decodes PNG, JPEG, WebP, GIF, BMP and AVIF.");
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const shot = $("shot");
+    try {
+      await decodeToCanvas(url, true, shot);
+    } catch (err) {
+      URL.revokeObjectURL(url);
+      banner("err", "<b>Unsupported image format.</b> " + esc(errText(err)) +
+        (blob.type ? "" : " The file arrived with no MIME type.") + " Nothing was changed.");
+      return;
+    }
+    banner("", "");
+    resetResults();
+    state.meta = {
+      name: name || "image", type: blob.type || "", bytes: blob.size,
+      width: shot.width, height: shot.height, source,
+    };
+    $("ov").setAttribute("viewBox", "0 0 " + shot.width + " " + shot.height);
+    $("dropzone").classList.add("hide");
+    $("plateWrap").classList.remove("hide");
+    // Real metadata only: these come from the decoded bitmap and the Blob.
+    $("imgMeta").textContent = shot.width + " × " + shot.height + " · " + fmtType(blob.type) +
+      " · " + kb(blob.size) + " · " + source;
+    $("run").disabled = false;
+    $("runNote").textContent = "ready — " + clip(state.meta.name, 34) + " is in this tab only";
+    flowReset(false);
+    flow("input", "done");
+  }
+
+  $("pick").onclick = () => $("file").click();
+  $("file").onchange = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) accept(f, f.name, "file picker");
+    e.target.value = ""; // so re-picking the same file fires again
+  };
+
+  // The one image this page will fetch by itself: the synthetic, PII-free
+  // fixture the repository already ships. Fetched as a Blob so its size and
+  // MIME type are read, not assumed.
+  $("useFixture").onclick = async () => {
+    const path = "../tests/test-image.png";
+    try {
+      const res = await fetch(path);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      await accept(await res.blob(), "test-image.png", "bundled synthetic fixture");
+    } catch (err) {
+      banner("err", "<b>Could not load the bundled fixture.</b> " + esc(errText(err)) +
+        " — serve this page with <code class=\"mono\">npm run demo:ui</code> so <code class=\"mono\">" +
+        path + "</code> resolves.");
+    }
+  };
+
+  window.addEventListener("paste", (e) => {
+    const items = (e.clipboardData && e.clipboardData.items) || [];
+    for (const it of items) {
+      if (it.kind === "file" && it.type && it.type.startsWith("image/")) {
+        const f = it.getAsFile();
+        if (f) { e.preventDefault(); accept(f, f.name || "pasted image", "clipboard paste"); return; }
+      }
+    }
+    if (items.length) banner("info", "That clipboard entry is not an image — copy a screenshot (Win+Shift+S, then Ctrl+V here).");
+  });
+
+  const dz = $("dropzone");
+  for (const ev of ["dragenter", "dragover"]) {
+    window.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("hot"); });
+  }
+  for (const ev of ["dragleave", "dragend"]) {
+    window.addEventListener(ev, () => dz.classList.remove("hot"));
+  }
+  window.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dz.classList.remove("hot");
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) accept(f, f.name, "drag and drop");
+    else banner("info", "That drop carried no file. Drag an image file, or paste with Ctrl+V.");
+  });
+
+  $("clear").onclick = () => {
+    if (state.busy) return;
+    const shot = $("shot");
+    shot.getContext("2d").clearRect(0, 0, shot.width, shot.height);
+    shot.width = 1; shot.height = 1;   // drop the bitmap; nothing lingers
+    state.meta = null;
+    resetResults();
+    banner("", "");
+    $("plateWrap").classList.add("hide");
+    $("dropzone").classList.remove("hide");
+    $("run").disabled = true;
+    $("runNote").textContent = "load an image first";
+    flowReset(false);
+  };
+
+  // ---------- the run ------------------------------------------------------
+  function setBusy(on, note) {
+    state.busy = on;
+    $("run").disabled = on || !state.meta;
+    $("clear").disabled = on;
+    $("pick").disabled = on;
+    $("useFixture").disabled = on;
+    if (note) $("runNote").textContent = note;
+  }
+
+  async function analyze() {
+    if (state.busy || !state.meta) return;
+    const shot = $("shot");
+    const frame = { width: shot.width, height: shot.height };
+    const device = $("backend").value;
+    const model = $("model").value;
+    const want = {
+      ocr: $("sOcr").checked, vision: $("sVision").checked,
+      vit: $("sVit").checked, face: $("sFace").checked,
+    };
+    if (!want.ocr && !want.vision && !want.face && !want.vit) {
+      banner("warn", "Every stage is off, so there is nothing to run. Enable at least one.");
+      return;
+    }
+
+    banner("", "");
+    resetResults();
+    setBusy(true, "loading local models…");
+    flowReset(true);
+    flow("load", "on");
+
+    // Named casualties, never a silent "degraded". Face loading is separate
+    // from createDefaultPipeline(), so its failure is recorded by hand here in
+    // the same shape createDefaultPipeline() uses for its own.
+    const loadFailures = [];
+    let disposePipeline = null;
+    let closeFace = null;
+
+    try {
+      let faceDetector = null;
+      if (want.face) {
+        try {
+          const mp = await createMediaPipeFaceDetector();
+          faceDetector = mp.detector;
+          closeFace = mp.close;
+        } catch (err) {
+          loadFailures.push({ component: "face", message: errText(err) });
+        }
+      }
+
+      const loadT0 = performance.now();
+      const created = await createDefaultPipeline({
+        enableVision: want.vision,
+        enableOcr: want.ocr,
+        pageType: want.vit ? (device === "auto" ? true : { device }) : false,
+        ...(want.vision ? { engine: { model, device } } : {}),
+        ...(faceDetector ? { faceDetector } : {}),
+        degradeOnLoadFailure: true,
+      });
+      disposePipeline = created.dispose;
+      const loadMs = performance.now() - loadT0;
+      for (const f of created.loadFailures) loadFailures.push(f);
+      flow("load", "done");
+
+      // --- pass A: text, UI and the page-type prior ------------------------
+      setBusy(true, "reading the pixels…");
+      flow("perceive", "on");
+      const wallT0 = performance.now();
+      const a = await created.pipeline.perceive(shot, {
+        frame,
+        vision: want.vision,
+        ocr: want.ocr,
+        pageType: want.vit,
+        faces: false,
+      });
+      let detections = a.detections.slice();
+      const stageFailures = (a.stageFailures || []).slice();
+
+      // --- pass B: faces, plus the crop pass that recovers small heads -----
+      // Faces run in their OWN pass on purpose: faceCandidatesFromDetections()
+      // needs pass A's output, and the pipeline runs the face stage CONCURRENTLY
+      // with vision, so the only way to feed it real candidates is to serialize
+      // the two here — where the cost is visible in `faceMs` instead of hidden.
+      let faceMs = 0;
+      let faceRoi = null;
+      if (faceDetector) {
+        setBusy(true, "looking for faces…");
+        const candidates = faceCandidatesFromDetections(a.detections, { frame });
+        const b = await created.pipeline.perceive(shot, {
+          frame, vision: false, ocr: false, pageType: false, faces: true,
+          ...(candidates.length ? { faceROI: { candidates, cropper: cropRegion } } : {}),
+        });
+        detections = detections.concat(b.detections.filter((d) => d.type === "face"));
+        for (const f of b.stageFailures || []) stageFailures.push(f);
+        faceMs = b.timings ? b.timings.faceMs : 0;
+        faceRoi = {
+          candidates: candidates.length,
+          recovered: b.faceRoiRecovered,
+          scale: b.faceRoiScale,
+          regions: b.faceRoiPlan && b.faceRoiPlan.regions ? b.faceRoiPlan.regions.length : 0,
+          skipped: b.faceRoiSkippedReason || null,
+        };
+      }
+      const wallMs = performance.now() - wallT0;
+      flow("perceive", "done");
+      flow("detections", "done");
+
+      // --- the two structured outputs, from the shipped functions ----------
+      // summarizeScreen() runs ONCE and is handed to toVisualContext(), which
+      // is why the heuristic is not evaluated twice and why both panels below
+      // describe the same ScreenState rather than two independent guesses.
+      const screen = summarizeScreen(detections, {
+        frame,
+        ...(a.pageTypePrior ? { vitPrior: a.pageTypePrior } : {}),
+      });
+      const context = toVisualContext(detections, { frame, screen });
+      if (stageFailures.length) context.degraded = stageFailures.map((f) => ({ ...f }));
+      flow("context", "done");
+
+      state.screen = screen;
+      state.context = context;
+      state.run = {
+        device, resolvedBackend: a.backend, model: want.vision ? model : null,
+        vit: created.pageTypeClassifier
+          ? { model: created.pageTypeClassifier.model, backend: created.pageTypeClassifier.backend,
+              dtype: created.pageTypeClassifier.dtype }
+          : null,
+        loadMs, wallMs, faceMs, timings: a.timings,
+        classification: a.pageTypeClassification || null,
+        prior: a.pageTypePrior || null,
+        roi: a.roiPlan ? { regions: a.roiPlan.regions.length, skipped: a.roiSkippedReason || null }
+                       : { regions: 0, skipped: a.roiSkippedReason || null },
+        faceRoi, loadFailures, stageFailures,
+        problems: validateVisualContext(context),
+      };
+
+      renderOverlay();
+      renderList();
+      renderScreen();
+      renderContext();
+      renderRun();
+      renderFooter();
+
+      const notes = [];
+      if (loadFailures.length) {
+        notes.push("<b>" + loadFailures.length + " component" + (loadFailures.length > 1 ? "s" : "") +
+          " failed to load</b> and were skipped — named in <i>Current run</i> below: " +
+          loadFailures.map((f) => "<code class=\"mono\">" + esc(f.component) + "</code>").join(", "));
+      }
+      if (stageFailures.length) {
+        notes.push("<b>" + stageFailures.length + " stage failure" + (stageFailures.length > 1 ? "s" : "") +
+          "</b> — carried through as <code class=\"mono\">context.degraded</code>, not swallowed.");
+      }
+      if (state.run.problems.length) {
+        notes.push("<b>validateVisualContext() reported " + state.run.problems.length +
+          " problem(s)</b> — shown verbatim under <i>Visual context</i>.");
+      }
+      banner(notes.length ? "warn" : "info", notes.length
+        ? notes.join("<br />")
+        : "Done. " + context.elements.length + " element" + (context.elements.length === 1 ? "" : "s") +
+          " from the real pipeline — <code class=\"mono\">validateVisualContext()</code> found no contract problems. Nothing was written to disk.");
+    } catch (err) {
+      flowReset(true);
+      banner("err", "<b>The run failed.</b> " + esc(errText(err)) +
+        "<br />Nothing partial was recorded. If this was the first run, the model weights may not have finished downloading — try again, or switch the backend to <code class=\"mono\">wasm</code>.");
+    } finally {
+      if (disposePipeline) { try { await disposePipeline(); } catch { /* best effort */ } }
+      if (closeFace) { try { closeFace(); } catch { /* best effort */ } }
+      setBusy(false, state.context ? "run complete — nothing saved" : "ready");
+    }
+  }
+  $("run").onclick = analyze;
+
+  // ---------- overlay + list, two views of ONE array ----------------------
+  // Both are rendered from context.elements, which toVisualContext() produces
+  // 1:1 with the detections in reading order. That is why a v_N id can address
+  // a row and a box at once without this page keeping its own index.
+  let byId = new Map();
+
+  function renderOverlay() {
+    const svg = $("ov");
+    byId = new Map();
+    if (!state.context) { svg.innerHTML = ""; return; }
+    for (const e of state.context.elements) byId.set(e.id, e);
+    // Painted largest-first so a big container never swallows the clicks of the
+    // small boxes inside it.
+    const order = state.context.elements
+      .map((e) => ({ e, area: e.bbox[2] * e.bbox[3] }))
+      .sort((p, q) => q.area - p.area);
+    svg.innerHTML = order.map(({ e }) => {
+      const [x, y, w, h] = e.bbox;
+      return '<rect data-id="' + e.id + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h +
+        '" class="hit" pointer-events="all" vector-effect="non-scaling-stroke" stroke-width="1.4" stroke="' +
+        (TYPE_COLOR[e.type] || "#94a3b8") + '"><title>' + esc(e.id + " · " + e.type) + "</title></rect>";
+    }).join("");
+    for (const r of svg.querySelectorAll("rect")) {
+      r.addEventListener("mouseenter", () => { state.hot = r.dataset.id; paint(); });
+      r.addEventListener("mouseleave", () => { state.hot = null; paint(); });
+      r.addEventListener("click", () => select(r.dataset.id, true));
+    }
+    const c = state.screen.counts;
+    $("legend").innerHTML = [
+      ["text", "text", c.text], ["ui_element", "ui_element", c.ui],
+      ["face", "face", c.face], ["sensitive_candidate", "sensitive_candidate", c.sensitiveCandidate],
+    ].map(([cls, label, n]) =>
+      '<span class="c-' + cls + '"><span class="sw bg-' + cls + '"></span>' + label + " " + num(n) + "</span>"
+    ).join(" &nbsp; ");
+  }
+
+  function renderList() {
+    const els = state.context ? state.context.elements : [];
+    $("detCount").textContent = els.length + " detection" + (els.length === 1 ? "" : "s") +
+      " · " + state.context.interactiveIds.length + " actionable";
+    $("detList").innerHTML = els.map((e) =>
+      '<div class="item" data-id="' + e.id + '">' +
+        '<span class="id">' + e.id + "</span>" +
+        "<span>" +
+          '<span class="ty c-' + e.type + '"><span class="sw bg-' + e.type + '"></span>' + e.type + "</span> " +
+          '<span class="bb">' + bb(e.bbox) + "</span>" +
+          '<span class="bb"> · ' + esc(e.role) + " · " + esc(e.source) + "</span>" +
+          (e.text ? '<div class="tx">' + esc(clip(e.text)) + "</div>" : "") +
+        "</span>" +
+        '<span class="cf c-' + e.type + '">' + pct(e.confidence) + "</span>" +
+      "</div>"
+    ).join("");
+    for (const row of $("detList").querySelectorAll(".item")) {
+      row.addEventListener("mouseenter", () => { state.hot = row.dataset.id; paint(); });
+      row.addEventListener("mouseleave", () => { state.hot = null; paint(); });
+      row.addEventListener("click", () => select(row.dataset.id, false));
+    }
+  }
+
+  function select(id, scrollList) {
+    state.sel = state.sel === id ? null : id;
+    if (state.sel && scrollList) {
+      const row = $("detList").querySelector('.item[data-id="' + state.sel + '"]');
+      if (row) row.scrollIntoView({ block: "nearest" });
+    }
+    paint();
+    renderSelected();
+  }
+
+  function paint() {
+    for (const r of $("ov").querySelectorAll("rect")) {
+      const id = r.dataset.id;
+      const on = id === state.sel || id === state.hot;
+      const e = byId.get(id);
+      r.setAttribute("stroke-width", on ? "3" : "1.4");
+      r.setAttribute("fill", on ? (TYPE_COLOR[e ? e.type : ""] || "#94a3b8") : "transparent");
+      r.setAttribute("fill-opacity", on ? "0.16" : "0");
+    }
+    for (const row of $("detList").querySelectorAll(".item")) {
+      row.classList.toggle("hot", row.dataset.id === state.hot);
+      row.classList.toggle("sel", row.dataset.id === state.sel);
+    }
+    renderTip();
+  }
+
+  function renderTip() {
+    const el = $("tip");
+    const e = byId.get(state.hot || state.sel);
+    if (!e || !state.meta) { el.style.display = "none"; return; }
+    const [x, y] = e.bbox;
+    el.innerHTML = '<b class="c-' + e.type + '">' + e.id + " · " + e.type + "</b> " + pct(e.confidence) +
+      ' <span style="color:#96a1c2">' + bb(e.bbox) + " · " + esc(e.source) + "</span>" +
+      (e.text ? "<br />" + esc(clip(e.text, 54)) : "");
+    el.style.left = ((x / state.meta.width) * 100).toFixed(2) + "%";
+    el.style.top = ((y / state.meta.height) * 100).toFixed(2) + "%";
+    el.classList.toggle("below", y / state.meta.height < 0.07);
+    el.style.display = "block";
+  }
+
+  // Every field here exists on VisualElement. Nothing is derived, nothing added.
+  function renderSelected() {
+    const e = byId.get(state.sel);
+    if (!e) {
+      $("detSel").innerHTML = '<span class="note">Hover a row or a box to link the two. Click to lock the selection.</span>';
+      return;
+    }
+    const rows = [
+      ["id", '<span class="c-' + e.type + '">' + e.id + "</span>"],
+      ["type", esc(e.type)],
+      ["role", esc(e.role)],
+      ["bbox [x,y,w,h]", bb(e.bbox)],
+      ["confidence", e.confidence.toFixed(4) + " (" + pct(e.confidence) + ")"],
+      ["source", esc(e.source)],
+      ["actionable", yesno(state.context.interactiveIds.includes(e.id))],
+    ];
+    if (e.elementId) rows.push(["elementId", esc(e.elementId)]);
+    if (e.text !== undefined) rows.push(["text", esc(e.text)]);
+    $("detSel").innerHTML = '<dl class="kv">' +
+      rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("") + "</dl>";
+  }
+
+  // ---------- ScreenState --------------------------------------------------
+  // pageTypeSource is shown because it is the difference between "the lexicon
+  // decided this" and "the ViT decided this". Hiding it would let the page imply
+  // the model concluded something the heuristic concluded.
+  function renderScreen() {
+    const s = state.screen;
+    const f = s.facts;
+    const scores = Object.entries(s.pageTypeScores || {})
+      .filter(([, v]) => Number.isFinite(v))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+    const rows = [
+      ["page type", '<b>' + esc(s.pageType) + "</b>"],
+      ["confidence", pct(s.pageTypeConfidence) + " (" + s.pageTypeConfidence.toFixed(4) + ")"],
+      ["decided by", '<span class="tag">' + esc(s.pageTypeSource) + "</span>"],
+    ];
+    if (s.pageTypeModel) rows.push(["vit model", esc(s.pageTypeModel)]);
+    if (scores.length) {
+      rows.push(["page-type scores", '<div class="chips">' +
+        scores.map(([k, v]) => "<span>" + esc(k) + " " + v.toFixed(3) + "</span>").join("") + "</div>"]);
+    }
+    rows.push(
+      ["summary", esc(s.summary)],
+      ["counts", "total " + num(s.counts.total) + " · text " + num(s.counts.text) +
+        " · ui " + num(s.counts.ui) + " · face " + num(s.counts.face) +
+        " · sensitive_candidate " + num(s.counts.sensitiveCandidate)],
+      ["words", num(s.wordCount)],
+      ["headings", s.headings.length
+        ? '<div class="chips">' + s.headings.map((h) => "<span>" + esc(clip(h, 40)) + "</span>").join("") + "</div>"
+        : '<span class="no">none detected</span>'],
+      ["interactive", num(s.interactiveElements.length) + " element" + (s.interactiveElements.length === 1 ? "" : "s")],
+      ["text input", yesno(f.hasTextInput)],
+      ["password field", yesno(f.hasPasswordField)],
+      ["submit action", yesno(f.hasSubmitAction)],
+      ["faces", yesno(f.hasFaces)],
+      ["tabular data", yesno(f.hasTabularData)],
+    );
+    $("screenKv").innerHTML = rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("");
+  }
+
+  // ---------- VisualContext ------------------------------------------------
+  function renderContext() {
+    const c = state.context;
+    $("ctxCount").textContent = c.elements.length + " elements · " + c.interactiveIds.length + " actionable";
+    const rows = [
+      ["frame", c.frame ? c.frame.width + " × " + c.frame.height : "—"],
+      ["page type", esc(c.pageType) + " · " + pct(c.pageTypeConfidence) + " · " + esc(c.pageTypeSource)],
+      ["elements", num(c.elements.length) + " (ids " + (c.elements.length ? c.elements[0].id + " … " + c.elements[c.elements.length - 1].id : "none") + ")"],
+      ["actionable ids", c.interactiveIds.length
+        ? '<div class="chips">' + c.interactiveIds.map((id) =>
+            '<span><a href="#" data-goto="' + id + '">' + id + "</a></span>").join("") + "</div>"
+        : '<span class="no">none</span>'],
+      ["words", num(c.wordCount)],
+      ["contract check", state.run.problems.length
+        ? '<span style="color:var(--err)">' + state.run.problems.length + " problem(s)</span>"
+        : '<span class="yes">validateVisualContext() → clean</span>'],
+    ];
+    let html = '<dl class="kv">' + rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("") + "</dl>";
+    if (state.run.problems.length) {
+      html += '<ul class="tight">' + state.run.problems.map((p) => "<li>" + esc(p) + "</li>").join("") + "</ul>";
+    }
+    if (c.degraded && c.degraded.length) {
+      html += '<p class="note" style="margin:.55rem 0 .2rem;"><b>degraded</b> — stages that failed on this frame, carried on the context itself:</p>';
+      html += '<ul class="tight">' + c.degraded.map((d) =>
+        "<li><code class=\"mono\">" + esc(d.stage) + "</code> " + esc(d.reason) + " — " + esc(d.message) +
+        (d.timeoutMs ? " (" + ms(d.timeoutMs) + ")" : "") + "</li>").join("") + "</ul>";
+    }
+    $("ctxBody").innerHTML = html;
+    for (const a of $("ctxBody").querySelectorAll("a[data-goto]")) {
+      a.addEventListener("click", (ev) => { ev.preventDefault(); select(a.dataset.goto, true); });
+    }
+  }
+
+  // ---------- Current run (exploratory; never written anywhere) ------------
+  function renderRun() {
+    const r = state.run;
+    const t = r.timings || {};
+    const rows = [
+      ["backend requested", esc(r.device)],
+      ["backend resolved", r.resolvedBackend ? "<b>" + esc(r.resolvedBackend) + "</b>" : '<span class="no">n/a — detector stage off</span>'],
+      ["detector", r.model ? esc(r.model) : '<span class="no">stage off</span>'],
+      ["vit", r.vit ? esc(r.vit.model) + " · " + esc(r.vit.backend) + " · " + esc(r.vit.dtype)
+                   : '<span class="no">stage off or failed to load</span>'],
+      ["model load", ms(r.loadMs) + ' <span class="note">(cached by the browser after the first run)</span>'],
+      ["vision", t.visionMs ? ms(t.visionMs) : '<span class="no">0 ms — off</span>'],
+      ["ocr", t.ocrMs ? ms(t.ocrMs) : '<span class="no">0 ms — off</span>'],
+      ["vit page type", t.vitMs ? ms(t.vitMs) : '<span class="no">0 ms — off</span>'],
+      ["faces", r.faceMs ? ms(r.faceMs) : '<span class="no">0 ms — off</span>'],
+      ["perceive() total", ms(t.totalMs)],
+      ["wall clock, both passes", "<b>" + ms(r.wallMs) + "</b>"],
+    ];
+    if (r.classification) {
+      const sim = r.classification.similarities[r.classification.pageType];
+      rows.push(["vit raw", esc(r.classification.pageType) + " " + pct(r.classification.confidence) +
+        " · similarity " + (Number.isFinite(sim) ? sim.toFixed(3) : "—") +
+        " · " + ms(r.classification.latencyMs)]);
+      const supplied = r.prior && Object.keys(r.prior.scores || {}).length > 0;
+      rows.push(["vit gates", supplied
+        ? 'prior supplied at fusion weight ' + (Number.isFinite(r.prior.weight) ? r.prior.weight : "default")
+        : '<span class="no">abstained — a gate rejected it, so the lexicon decided alone</span>']);
+    }
+    rows.push(["detector roi", r.roi.regions
+      ? r.roi.regions + " region(s)"
+      : '<span class="no">full frame' + (r.roi.skipped ? " — " + esc(r.roi.skipped) : "") + "</span>"]);
+    if (r.faceRoi) {
+      rows.push(["face roi", r.faceRoi.skipped
+        ? '<span class="no">full frame only — ' + esc(r.faceRoi.skipped) + "</span>"
+        : r.faceRoi.candidates + " candidate(s) → " + r.faceRoi.regions + " region(s) at " +
+          num(r.faceRoi.scale) + "× · recovered " + num(r.faceRoi.recovered)]);
+    }
+    if (r.loadFailures.length) {
+      rows.push(["load failures", '<ul class="tight">' + r.loadFailures.map((f) =>
+        "<li><code class=\"mono\">" + esc(f.component) + "</code> — " + esc(f.message) + "</li>").join("") + "</ul>"]);
+    }
+    if (r.stageFailures.length) {
+      rows.push(["stage failures", '<ul class="tight">' + r.stageFailures.map((f) =>
+        "<li><code class=\"mono\">" + esc(f.stage) + "</code> " + esc(f.reason) + " — " + esc(f.message) + "</li>").join("") + "</ul>"]);
+    }
+    $("perfKv").innerHTML = rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("");
+  }
+
+  function renderFooter() {
+    const r = state.run, t = r.timings || {};
+    $("fBackend").textContent = (r.resolvedBackend || r.device) + (r.vit ? " · vit " + r.vit.backend : "");
+    $("fDet").textContent = String(state.context.elements.length);
+    $("fPage").textContent = state.screen.pageType + " (" + state.screen.pageTypeSource + ")";
+    $("fVision").textContent = t.visionMs ? ms(t.visionMs) : "off";
+    $("fOcr").textContent = t.ocrMs ? ms(t.ocrMs) : "off";
+    $("fVit").textContent = t.vitMs ? ms(t.vitMs) : "off";
+    $("fFace").textContent = r.faceMs ? ms(r.faceMs) : "off";
+    $("fTotal").textContent = ms(r.wallMs);
+  }
+
+  resetResults();
+  flowReset(false);
+</script>
+
+</body>
+</html>

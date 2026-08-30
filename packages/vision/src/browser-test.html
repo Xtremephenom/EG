@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>EYEGLASS Resource Benchmark</title>
+</head>
+<body>
+  <h1>EYEGLASS — Resource Benchmark</h1>
+  <p id="status">Starting...</p>
+
+  <script type="module">
+    import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
+
+    const status = document.getElementById("status");
+
+    try {
+      if (!navigator.gpu) {
+        throw new Error("WebGPU unavailable.");
+      }
+
+      const adapter = await navigator.gpu.requestAdapter();
+
+      if (!adapter) {
+        throw new Error("No WebGPU adapter found.");
+      }
+
+      console.log("WebGPU adapter:", adapter);
+
+      status.textContent = "Loading DETR FP16...";
+
+      const detector = await pipeline(
+        "object-detection",
+        "Xenova/detr-resnet-50",
+        {
+          device: "webgpu",
+          dtype: "fp16"
+        }
+      );
+
+      status.textContent = "Model loaded.";
+
+      console.log("========== MEMORY ==========");
+
+    if (performance.memory) {
+    const used = performance.memory.usedJSHeapSize / 1024 / 1024;
+    const total = performance.memory.totalJSHeapSize / 1024 / 1024;
+    const limit = performance.memory.jsHeapSizeLimit / 1024 / 1024;
+
+    console.log(`JS heap used: ${used.toFixed(2)} MB`);
+    console.log(`JS heap total: ${total.toFixed(2)} MB`);
+    console.log(`JS heap limit: ${limit.toFixed(2)} MB`);
+    } else {
+    console.log("performance.memory unavailable");
+    }
+
+      const imageUrl = "../tests/test-image.png"; // the one committed fixture lives next to the tests
+
+      // Warm-up
+      await detector(imageUrl);
+
+      const times = [];
+
+      for (let i = 0; i < 5; i++) {
+        const start = performance.now();
+
+        await detector(imageUrl);
+
+        const end = performance.now();
+        times.push(end - start);
+
+        console.log(
+          `Inference ${i + 1}: ${(end - start).toFixed(2)} ms`
+        );
+      }
+
+      const average =
+        times.reduce((sum, value) => sum + value, 0) / times.length;
+
+      console.log("========== RESOURCE BENCHMARK ==========");
+      console.log("Model: DETR-ResNet-50");
+      console.log("dtype: fp16");
+      console.log("backend: WebGPU");
+      console.log(`Average inference: ${average.toFixed(2)} ms`);
+
+      if (performance.memory) {
+        console.log("Final JS heap:", {
+          used:
+            (performance.memory.usedJSHeapSize / 1024 / 1024).toFixed(2) + " MB",
+
+          total:
+            (performance.memory.totalJSHeapSize / 1024 / 1024).toFixed(2) + " MB"
+        });
+      }
+
+      status.textContent =
+        `Resource benchmark complete — ${average.toFixed(2)} ms average`;
+
+    } catch (error) {
+      console.error(error);
+      status.textContent = `ERROR: ${error.message}`;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+{
+  "metric": "visual-context-accuracy (metric 1)",
+  "engine": "tesseract.js + screen-state",
+  "runtime": "node v24.18.0 win32/x64",
+  "timestamp": "2026-08-28T19:57:05.850Z",
+  "note": "OCR-carried on synthetic UI: the COCO object detector contributes ~0 on rendered widgets (needs photo texture). Faces/objects are exercised in tests/face-detection.*.",
+  "summary": {
+    "pages": 6,
+    "pageTypeAccuracy": 1,
+    "meanFactAccuracy": 0.9667,
+    "meanInteractiveRecall": 0.8889,
+    "meanKeyTextRecall": 0.9246,
+    "metric1Score": 0.9544
+  },
+  "pages": [
+    {
+      "image": "login-form.png",
+      "expectedPageType": "login",
+      "predictedPageType": "login",
+      "pageTypeCorrect": true,
+      "pageTypeConfidence": 0.6,
+      "factAccuracy": 1,
+      "factDetail": {
+        "hasTextInput": {
+          "expected": true,
+          "predicted": true,
+          "correct": true
+        },
+        "hasPasswordField": {
+          "expected": true,
+          "predicted": true,
+          "correct": true
+        },
+        "hasSubmitAction": {
+          "expected": true,
+          "predicted": true,
+          "correct": true
+        },
+        "hasFaces": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasTabularData": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        }
+      },
+      "interactiveRecall": 0.6667,
+      "matchedInteractive": [
+        "username",
+        "password"
+      ],
+      "missedInteractive": [
+        "log in"
+      ],
+      "keyTextRecall": 0.8333,
+      "missedKeyTexts": [
+        "log"
+      ],
+      "score": 0.9
+    },
+    {
+      "image": "dashboard.png",
+      "expectedPageType": "dashboard",
+      "predictedPageType": "dashboard",
+      "pageTypeCorrect": true,
+      "pageTypeConfidence": 0.75,
+      "factAccuracy": 1,
+      "factDetail": {
+        "hasTextInput": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasPasswordField": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasSubmitAction": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasFaces": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasTabularData": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        }
+      },
+      "interactiveRecall": 1,
+      "matchedInteractive": [
+        "export report"
+      ],
+      "missedInteractive": [],
+      "keyTextRecall": 1,
+      "missedKeyTexts": [],
+      "score": 1
+    },
+    {
+      "image": "invoice-table.png",
+      "expectedPageType": "table",
+      "predictedPageType": "table",
+      "pageTypeCorrect": true,
+      "pageTypeConfidence": 0.5,
+      "factAccuracy": 1,
+      "factDetail": {
+        "hasTextInput": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasPasswordField": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasSubmitAction": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasFaces": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasTabularData": {
+          "expected": true,
+          "predicted": true,
+          "correct": true
+        }
+      },
+      "interactiveRecall": 1,
+      "matchedInteractive": [],
+      "missedInteractive": [],
+      "keyTextRecall": 1,
+      "missedKeyTexts": [],
+      "score": 1
+    },
+    {
+      "image": "article.png",
+      "expectedPageType": "article",
+      "predictedPageType": "article",
+      "pageTypeCorrect": true,
+      "pageTypeConfidence": 0.71,
+      "factAccuracy": 1,
+      "factDetail": {
+        "hasTextInput": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasPasswordField": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasSubmitAction": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasFaces": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasTabularData": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        }
+      },
+      "interactiveRecall": 1,
+      "matchedInteractive": [],
+      "missedInteractive": [],
+      "keyTextRecall": 1,
+      "missedKeyTexts": [],
+      "score": 1
+    },
+    {
+      "image": "card-grid.png",
+      "expectedPageType": "grid",
+      "predictedPageType": "grid",
+      "pageTypeCorrect": true,
+      "pageTypeConfidence": 0.75,
+      "factAccuracy": 1,
+      "factDetail": {
+        "hasTextInput": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasPasswordField": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasSubmitAction": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasFaces": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasTabularData": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        }
+      },
+      "interactiveRecall": 1,
+      "matchedInteractive": [],
+      "missedInteractive": [],
+      "keyTextRecall": 1,
+      "missedKeyTexts": [],
+      "score": 1
+    },
+    {
+      "image": "settings.png",
+      "expectedPageType": "settings",
+      "predictedPageType": "settings",
+      "pageTypeCorrect": true,
+      "pageTypeConfidence": 0.73,
+      "factAccuracy": 0.8,
+      "factDetail": {
+        "hasTextInput": {
+          "expected": true,
+          "predicted": true,
+          "correct": true
+        },
+        "hasPasswordField": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasSubmitAction": {
+          "expected": true,
+          "predicted": false,
+          "correct": false
+        },
+        "hasFaces": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        },
+        "hasTabularData": {
+          "expected": false,
+          "predicted": false,
+          "correct": true
+        }
+      },
+      "interactiveRecall": 0.6667,
+      "matchedInteractive": [
+        "notifications",
+        "language"
+      ],
+      "missedInteractive": [
+        "save changes"
+      ],
+      "keyTextRecall": 0.7143,
+      "missedKeyTexts": [
+        "save",
+        "changes"
+      ],
+      "score": 0.8262
+    }
+  ],
+  "elapsedMs": 597
+}

@@ -1,0 +1,10 @@
+# Windows batch files MUST be checked out with CRLF.
+#
+# cmd.exe tracks its position in a running script by byte offset. In an LF-only
+# .bat the offset it computes when a `call :label` returns lands on the wrong
+# byte, and execution silently resumes somewhere else in the file. role4.bat hit
+# exactly this: `role4.bat gate` skipped steps 4/7 and 5/7 and jumped into the
+# middle of the demo routine, while still exiting 0 - a green run that had not
+# run everything. Not a hypothetical; keep this rule.
+*.bat text eol=crlf
+*.cmd text eol=crlf

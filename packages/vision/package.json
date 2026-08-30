@@ -1,0 +1,43 @@
+{
+  "name": "vision",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "tsx --test \"tests/**/*.test.ts\"",
+    "test:integration": "tsx --test \"tests/**/*.itest.ts\"",
+    "typecheck": "tsc --noEmit",
+    "demo": "tsx scripts/demo.ts",
+    "demo:ui": "node benchmarks/build-browser.mjs && node benchmarks/serve.mjs",
+    "bench:node": "tsx benchmarks/bench-node.ts",
+    "corpus:gen": "tsx benchmarks/generate-corpus.ts",
+    "ocr:eval": "tsx benchmarks/ocr-eval.ts",
+    "context:eval": "tsx benchmarks/context-eval.ts",
+    "vit:embeddings": "tsx benchmarks/build-text-embeddings.ts",
+    "vit:eval": "tsx benchmarks/vit-eval.ts",
+    "stress:eval": "tsx benchmarks/stress-eval.ts",
+    "holdout:label": "tsx benchmarks/holdout-label.ts",
+    "holdout:eval": "tsx benchmarks/holdout-eval.ts",
+    "sweep": "tsx benchmarks/sweep.ts",
+    "roi:bench": "tsx benchmarks/roi-bench.ts",
+    "verify:build": "node benchmarks/build-browser.mjs",
+    "verify:serve": "node benchmarks/serve.mjs",
+    "evidence:collect": "tsx benchmarks/collect-evidence.ts",
+    "verify:matrix": "tsx benchmarks/verify-matrix.ts",
+    "status:doc": "tsx benchmarks/status-doc.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@huggingface/transformers": "^4.2.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.3.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.12",
+    "typescript": "^7.0.2"
+  }
+}

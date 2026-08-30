@@ -1,0 +1,48 @@
+{
+  "model": "Xenova/detr-resnet-50",
+  "dtype": "fp32",
+  "backend": "cpu",
+  "runtime": "node",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "notes": "Node onnxruntime CPU EP; win32/x64; node v24.18.0",
+  "timestamp": "2026-08-30T16:31:38.249Z",
+  "modelLoadMs": 3885.02,
+  "firstInferenceMs": 964.37,
+  "warm": {
+    "count": 5,
+    "averageMs": 964.33,
+    "medianMs": 961.09,
+    "minMs": 938.54,
+    "maxMs": 1008.88,
+    "p95Ms": 1008.88,
+    "stdDevMs": 24.85
+  },
+  "detectionCountAvg": 1,
+  "resource": {
+    "heapMB": 31.3,
+    "peakHeapMB": 38.2,
+    "rssMB": 851.3,
+    "cpuPercent": 547.9,
+    "gpuMemMB": null
+  },
+  "modelSizeBytes": 166789212,
+  "modelSizeMB": 159.1,
+  "confidence": {
+    "mean": 0.9969,
+    "min": 0.9969,
+    "max": 0.9969
+  },
+  "topDetection": {
+    "type": "sensitive_candidate",
+    "confidence": 0.9969,
+    "bbox": [
+      313,
+      312,
+      138,
+      150
+    ]
+  }
+}

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EYEGLASS Role 4 — VisionDetection[] Output Inspector</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem; max-width: 1100px; }
+    h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
+    p.sub { margin: 0 0 1rem; opacity: .8; font-size: .9rem; line-height: 1.4; }
+    .tool-tag { display:inline-block; font-size:.68rem; letter-spacing:.04em; text-transform:uppercase;
+                background:#8883; padding:.15rem .5rem; border-radius:999px; margin-left:.5rem; vertical-align:middle; }
+    fieldset { border: 1px solid #8884; border-radius: 8px; margin: 0 0 1rem; padding: .75rem 1rem; }
+    legend { font-weight: 600; padding: 0 .4rem; }
+    label.field { display: inline-flex; flex-direction: column; font-size: .8rem; margin: .25rem .75rem .25rem 0; }
+    label.chk { font-size: .85rem; margin-right: 1rem; }
+    input[type=text], select { padding: .35rem .5rem; border-radius: 6px; border: 1px solid #8886; min-width: 12rem; }
+    button { padding: .5rem 1rem; border-radius: 6px; border: 1px solid #8886; cursor: pointer; font-size: .9rem; }
+    button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; }
+    #status { font-weight: 600; margin: .75rem 0; }
+    .grid { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 1rem; align-items: start; }
+    @media (max-width: 780px){ .grid { grid-template-columns: 1fr; } }
+    .canvas-wrap { border: 1px solid #8884; border-radius: 6px; padding: .5rem; overflow: auto; background: #8881; }
+    canvas#view { max-width: 100%; height: auto; display: block; }
+    table { border-collapse: collapse; width: 100%; font-size: .78rem; }
+    th, td { border: 1px solid #8883; padding: .3rem .45rem; text-align: left; vertical-align: top; }
+    th { background: #8882; position: sticky; top: 0; }
+    td.mono, .mono { font-family: ui-monospace, monospace; }
+    .pill { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; border: 1px solid #8886; }
+    .t-text{ color:#15803d;} .t-face{ color:#b91c1c;} .t-ui_element{ color:#1d4ed8;} .t-sensitive_candidate{ color:#c2410c;}
+    #timings span { display:inline-block; margin-right:1rem; font-family: ui-monospace, monospace; font-size:.8rem; }
+    #json { font-family: ui-monospace, monospace; font-size: .74rem; white-space: pre; background: #0b1020; color: #d7e0ff;
+            border-radius: 6px; padding: .75rem; overflow: auto; max-height: 360px; }
+    .muted { opacity:.7; font-size:.78rem; }
+    .warn { color:#b45309; }
+    .err { color:#b91c1c; font-family: ui-monospace, monospace; white-space: pre-wrap; }
+    .counts b { font-family: ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <h1>Role 4 — VisionDetection[] Output Inspector <span class="tool-tag">dev / evidence tool</span></h1>
+  <p class="sub">
+    Runs the <b>real production pipeline</b> (<code>createDefaultPipeline()</code> →
+    <code>VisionPipeline.perceive()</code> from <code>src/</code>, bundled unchanged) on a
+    <b>local</b> image and shows the <b>final merged <code>VisionDetection[]</code></b> — exactly
+    what Role&nbsp;5 (Privacy) receives. No sensitivity/redaction decision is made or shown here.
+    This is an <b>inspector, not an evaluator</b>: no pass/fail. Use synthetic / non-PII imagery only (§28);
+    a real photo of a person is PII — keep it local, never commit it. Serve over http://localhost so WebGPU
+    has a secure context. The image never leaves your device.
+  </p>
+
+  <fieldset>
+    <legend>Input &amp; stages</legend>
+    <div class="row">
+      <label class="field">Local image (required)
+        <input id="image" type="file" accept="image/*" />
+      </label>
+      <label class="field">Vision model
+        <input id="model" type="text" value="Xenova/detr-resnet-50" />
+      </label>
+      <label class="field">Backend
+        <select id="backend">
+          <option value="auto" selected>auto (WebGPU → WASM)</option>
+          <option value="webgpu">webgpu (force)</option>
+          <option value="wasm">wasm (force)</option>
+        </select>
+      </label>
+      <label class="field">Warm iterations
+        <input id="warmIters" type="number" min="0" max="20" value="0" title="Throwaway perceive() passes before the shown one, so timings reflect a warm model. 0 = show the first pass." />
+      </label>
+    </div>
+    <div class="row" style="margin-top:.5rem;">
+      <label class="chk"><input id="enableVision" type="checkbox" checked /> Vision (object/UI model — downloads on first run)</label>
+      <label class="chk"><input id="enableOcr" type="checkbox" checked /> OCR (tesseract.js)</label>
+      <label class="chk"><input id="enableFaces" type="checkbox" /> Faces (MediaPipe BlazeFace — browser)</label>
+      <label class="chk" title="perceive() has no ROI option; ROI is a separate planRegions/perceiveWithROI path. Not wired into the default pipeline, so it is intentionally not togglable here."><input id="enableRoi" type="checkbox" disabled /> ROI <span class="muted">(not in default perceive() — see Tool 2)</span></label>
+    </div>
+    <p class="muted">
+      All three enabled stages receive the same input: the picked image drawn to a <code>&lt;canvas&gt;</code> —
+      the one medium transformers.js, tesseract.js and MediaPipe all accept, so a single real
+      <code>perceive()</code> call produces the merged output (no manual/faked merge). ROI is disabled on
+      purpose: <code>PerceiveOptions</code> exposes no <code>roi</code> field, so enabling it here would be
+      fiction — the executable ROI geometry lives in Tool&nbsp;2.
+    </p>
+  </fieldset>
+
+  <div class="row">
+    <button id="run" class="primary" disabled>Run production perceive()</button>
+    <button id="download" disabled>Download PerceptionResult JSON</button>
+    <button id="copy" disabled>Copy JSON</button>
+    <button id="downloadOverlay" disabled>Download overlay (PNG)</button>
+  </div>
+
+  <p id="status">Pick a local image to begin.</p>
+  <div id="env" class="muted"></div>
+  <div id="faceNote"></div>
+
+  <div id="timings" style="margin:.5rem 0;"></div>
+  <div class="counts muted" id="counts"></div>
+
+  <div class="grid" style="margin-top:.5rem;">
+    <div>
+      <h3 style="margin:.2rem 0;">Overlay <span class="muted">(boxes coloured by type)</span></h3>
+      <div class="canvas-wrap">
+        <canvas id="view"></canvas>
+      </div>
+      <p class="muted">
+        <span class="t-text">■ text</span> &nbsp; <span class="t-ui_element">■ ui_element</span> &nbsp;
+        <span class="t-face">■ face</span> &nbsp; <span class="t-sensitive_candidate">■ sensitive_candidate</span>
+      </p>
+    </div>
+    <div>
+      <h3 style="margin:.2rem 0;">Detections table</h3>
+      <div style="max-height:360px; overflow:auto; border:1px solid #8883; border-radius:6px;">
+        <table id="table"><thead><tr>
+          <th>#</th><th>type</th><th>source</th><th>conf</th><th>bbox [x,y,w,h]</th><th>text</th><th>spans</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin:1rem 0 .3rem;">
+    Raw JSON — <span class="muted">the real production output Role 5 receives</span>
+  </h3>
+  <div class="row" style="margin:.2rem 0 .4rem;">
+    <label class="chk"><input type="radio" name="jsonView" value="result" checked /> Full <code>PerceptionResult</code> (detections + timings + backend)</label>
+    <label class="chk"><input type="radio" name="jsonView" value="detections" /> <code>VisionDetection[]</code> only (the exact Role 4→Role 5 contract)</label>
+  </div>
+  <pre id="json">// run to populate</pre>
+
+  <h3 style="margin:1rem 0 .3rem;">Schema validation <span class="muted">(reuses production <code>isValidBBox</code> / interop contract — no re-implementation)</span></h3>
+  <div id="validation" class="muted">// run to validate the emitted VisionDetection[] against packages/shared/interop.ts</div>
+
+  <h3 style="margin:1rem 0 .3rem;">Run history <span class="muted">(this session, in-memory — image name + dims only, never pixels)</span></h3>
+  <div style="max-height:220px; overflow:auto; border:1px solid #8883; border-radius:6px;">
+    <table id="history"><thead><tr>
+      <th>time</th><th>image</th><th>dims</th><th>backend</th><th>stages</th><th>detections</th><th>total ms</th>
+    </tr></thead><tbody><tr><td colspan="7" class="muted">no runs yet</td></tr></tbody></table>
+  </div>
+
+  <!-- Heavy deps resolve from CDN, mirroring browser-bench.html. -->
+  <script type="importmap">
+  {
+    "imports": {
+      "@huggingface/transformers": "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0",
+      "tesseract.js": "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/+esm",
+      "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/+esm"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import {
+      createDefaultPipeline,
+      createMediaPipeFaceDetector,
+      verify,
+    } from "./dist/vision-browser.js";
+
+    const $ = (id) => document.getElementById(id);
+    const statusEl = $("status"), jsonEl = $("json"), tableBody = $("table").querySelector("tbody");
+    const runBtn = $("run"), dlBtn = $("download"), copyBtn = $("copy"), overlayBtn = $("downloadOverlay");
+    const validationEl = $("validation"), historyBody = $("history").querySelector("tbody");
+    const view = $("view"), vctx = view.getContext("2d");
+    let picked = null, srcCanvas = null, lastJson = null;
+    let pickedName = null;       // image file name only — never the pixels
+    let lastResult = null;       // last PerceptionResult, for the JSON view toggle
+    const history = [];          // in-memory run history (no pixels persisted)
+
+    const TYPE_COLORS = { text:"#15803d", ui_element:"#1d4ed8", face:"#b91c1c", sensitive_candidate:"#c2410c" };
+
+    $("env").textContent =
+      `runtime: ${verify.detectBrowser(navigator.userAgent)} · ${navigator.gpu ? "WebGPU adapter present" : "no WebGPU"} · secureContext=${window.isSecureContext}`;
+
+    $("image").addEventListener("change", async (e) => {
+      picked = e.target.files?.[0] ?? null;
+      pickedName = picked?.name ?? null;
+      if (!picked) { runBtn.disabled = true; return; }
+      // Decode into a natural-resolution canvas — the perceive() input.
+      const url = URL.createObjectURL(picked);
+      try {
+        const img = await decode(url);
+        srcCanvas = document.createElement("canvas");
+        srcCanvas.width = img.naturalWidth; srcCanvas.height = img.naturalHeight;
+        srcCanvas.getContext("2d").drawImage(img, 0, 0);
+        // Show the plain image immediately.
+        view.width = img.naturalWidth; view.height = img.naturalHeight;
+        vctx.drawImage(img, 0, 0);
+        setStatus(`Loaded ${img.naturalWidth}×${img.naturalHeight}. Ready to run perceive().`);
+        runBtn.disabled = false;
+      } catch (err) {
+        setStatus("Image decode failed: " + (err?.message ?? err), true);
+        runBtn.disabled = true;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    });
+
+    function decode(url) {
+      return new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = () => rej(new Error("could not decode image"));
+        img.src = url;
+      });
+    }
+    function setStatus(msg, isErr) { statusEl.innerHTML = isErr ? `<span class="err">${escapeHtml(msg)}</span>` : escapeHtml(msg); }
+    function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+    runBtn.addEventListener("click", run);
+
+    async function run() {
+      if (!srcCanvas) return;
+      runBtn.disabled = dlBtn.disabled = copyBtn.disabled = overlayBtn.disabled = true;
+      $("faceNote").innerHTML = "";
+      const enableVision = $("enableVision").checked;
+      const enableOcr = $("enableOcr").checked;
+      const enableFaces = $("enableFaces").checked;
+      const warmN = Math.max(0, Math.min(20, +$("warmIters").value || 0));
+      if (!enableVision && !enableOcr && !enableFaces) { setStatus("Enable at least one stage.", true); runBtn.disabled = false; return; }
+
+      let dispose = async () => {}, faceClose = null;
+      try {
+        // Optional live face detector (browser MediaPipe). Wrapped so a load/detect
+        // error is surfaced here without faking a face — the rest of the merged
+        // array stays real.
+        let faceDetector, faceErr = null;
+        if (enableFaces) {
+          setStatus("Loading MediaPipe BlazeFace…");
+          try {
+            const mp = await createMediaPipeFaceDetector();
+            faceClose = mp.close;
+            faceDetector = async (input) => {
+              try { return await mp.detector(input); }
+              catch (err) { faceErr = err?.message ?? String(err); return []; }
+            };
+          } catch (err) {
+            faceErr = err?.message ?? String(err);
+            $("faceNote").innerHTML = `<span class="warn">Face detector unavailable — proceeding without faces: ${escapeHtml(faceErr)}</span>`;
+          }
+        }
+
+        setStatus(enableVision ? "Loading vision model (first run downloads weights)…" : "Setting up pipeline…");
+        const { pipeline, backend, dispose: d } = await createDefaultPipeline({
+          enableVision, enableOcr,
+          engine: { model: $("model").value.trim() || "Xenova/detr-resnet-50", device: $("backend").value },
+          faceDetector,
+        });
+        dispose = d;
+
+        const perceiveOpts = { vision: enableVision, ocr: enableOcr, faces: enableFaces && !!faceDetector };
+        for (let i = 0; i < warmN; i++) {
+          setStatus(`Warm-up pass ${i + 1}/${warmN} (discarded)…`);
+          await pipeline.perceive(srcCanvas, perceiveOpts);
+        }
+
+        setStatus("Running production perceive() …");
+        const result = await pipeline.perceive(srcCanvas, perceiveOpts);
+
+        if (faceErr) $("faceNote").innerHTML = `<span class="warn">MediaPipe reported: ${escapeHtml(faceErr)} (0 faces contributed)</span>`;
+
+        const resolved = result.backend ?? backend ?? (enableVision ? "?" : "n/a (vision off)");
+        render(result, backend);
+        renderValidation(result.detections);
+        recordHistory(result, resolved, perceiveOpts);
+        setStatus(`Done — ${result.detections.length} detections · backend ${resolved} · total ${result.timings.totalMs.toFixed(1)}ms${warmN ? ` (after ${warmN} warm-up pass${warmN === 1 ? "" : "es"})` : ""}`);
+        dlBtn.disabled = copyBtn.disabled = overlayBtn.disabled = false;
+      } catch (err) {
+        console.error(err);
+        setStatus("perceive() failed: " + (err?.message ?? err), true);
+        jsonEl.textContent = "// error — see status";
+      } finally {
+        try { faceClose && faceClose(); } catch {}
+        try { await dispose(); } catch {}
+        runBtn.disabled = false;
+      }
+    }
+
+    function render(result, pipelineBackend) {
+      const summary = verify.summarizeDetections(result.detections);
+
+      // timings + resolved model/dtype/ROI meta (Tool 1 §D)
+      const t = result.timings;
+      const resolvedBackend = result.backend ?? pipelineBackend ?? "n/a";
+      const dtype = resolvedBackend === "webgpu" ? "fp16 (auto policy)" : resolvedBackend === "n/a" ? "—" : "fp32 (auto policy)";
+      const modelName = $("enableVision").checked ? ($("model").value.trim() || "Xenova/detr-resnet-50") : "n/a (vision off)";
+      $("timings").innerHTML =
+        `<span>visionMs: <b>${t.visionMs.toFixed(1)}</b></span>` +
+        `<span>ocrMs: <b>${t.ocrMs.toFixed(1)}</b></span>` +
+        `<span>faceMs: <b>${t.faceMs.toFixed(1)}</b></span>` +
+        `<span>totalMs: <b>${t.totalMs.toFixed(1)}</b></span>` +
+        `<span>backend: <b>${escapeHtml(resolvedBackend)}</b></span>` +
+        `<span>dtype: <b>${escapeHtml(dtype)}</b></span>` +
+        `<span>model: <b>${escapeHtml(modelName)}</b></span>` +
+        `<span>ROI: <b>not in default perceive()</b></span>`;
+
+      // counts
+      const byType = Object.entries(summary.countsByType).map(([k,v]) => `${k}:${v}`).join("  ");
+      const bySrc = Object.entries(summary.countsBySource).map(([k,v]) => `${k}:${v}`).join("  ");
+      const conf = summary.confidence ? `mean ${summary.confidence.mean} (min ${summary.confidence.min}, max ${summary.confidence.max})` : "—";
+      $("counts").innerHTML =
+        `total <b>${summary.total}</b> &nbsp;·&nbsp; by type <b>${escapeHtml(byType || "—")}</b> &nbsp;·&nbsp; by source <b>${escapeHtml(bySrc || "—")}</b> ` +
+        `&nbsp;·&nbsp; with text <b>${summary.withText}</b>, with spans <b>${summary.withSpans}</b> &nbsp;·&nbsp; confidence <b>${conf}</b>`;
+
+      // table
+      tableBody.innerHTML = "";
+      for (const r of summary.rows) {
+        const tr = document.createElement("tr");
+        const txt = r.text == null ? '<span class="muted">—</span>' : escapeHtml(r.text.length > 80 ? r.text.slice(0,80)+"…" : r.text);
+        tr.innerHTML =
+          `<td class="mono">${r.index}</td>` +
+          `<td class="t-${r.type}">${r.type}</td>` +
+          `<td><span class="pill">${r.source}</span></td>` +
+          `<td class="mono">${r.confidence}</td>` +
+          `<td class="mono">${r.bboxLabel}</td>` +
+          `<td>${txt}</td>` +
+          `<td class="mono">${r.spanCount || ""}</td>`;
+        tableBody.appendChild(tr);
+      }
+
+      // overlay
+      view.width = srcCanvas.width; view.height = srcCanvas.height;
+      vctx.drawImage(srcCanvas, 0, 0);
+      vctx.lineWidth = Math.max(2, Math.round(srcCanvas.width / 500));
+      vctx.font = `${Math.max(11, Math.round(srcCanvas.width / 90))}px system-ui, sans-serif`;
+      vctx.textBaseline = "top";
+      for (const d of result.detections) {
+        const [x,y,w,h] = d.bbox;
+        const color = TYPE_COLORS[d.type] ?? "#6b7280";
+        vctx.strokeStyle = color; vctx.strokeRect(x, y, w, h);
+        const label = `${d.type} ${d.confidence.toFixed(2)}`;
+        const tw = vctx.measureText(label).width + 6;
+        vctx.fillStyle = color; vctx.fillRect(x, Math.max(0, y - 16), tw, 15);
+        vctx.fillStyle = "#fff"; vctx.fillText(label, x + 3, Math.max(0, y - 15));
+      }
+
+      // raw JSON — the real production output Role 5 receives. The view toggle
+      // switches between the full PerceptionResult and its VisionDetection[].
+      lastResult = result;
+      refreshJsonView();
+    }
+
+    // JSON view toggle (full PerceptionResult vs the VisionDetection[] contract).
+    function refreshJsonView() {
+      if (!lastResult) return;
+      const mode = document.querySelector('input[name="jsonView"]:checked')?.value ?? "result";
+      const payload = mode === "detections" ? lastResult.detections : lastResult;
+      lastJson = JSON.stringify(payload, null, 2);
+      jsonEl.textContent = lastJson;
+    }
+    document.querySelectorAll('input[name="jsonView"]').forEach((r) =>
+      r.addEventListener("change", refreshJsonView)
+    );
+
+    // Schema validation (Tool 1 §I) — reuses production isValidBBox via verify-core.
+    function renderValidation(detections) {
+      const v = verify.validateDetections(detections);
+      const badge = v.schemaOk
+        ? '<span class="pill" style="color:#15803d;border-color:#15803d;font-weight:700;">SCHEMA PASS</span>'
+        : '<span class="pill" style="color:#b91c1c;border-color:#b91c1c;font-weight:700;">SCHEMA FAIL</span>';
+      const issues = v.issues.length
+        ? `<details style="margin-top:.4rem;"><summary>${v.issues.length} row(s) with issues</summary>` +
+          `<ul class="mono" style="font-size:.72rem;">` +
+          v.issues.slice(0, 25).map((it) => `<li>#${it.index}: ${escapeHtml(it.problems.join("; "))}</li>`).join("") +
+          `</ul></details>`
+        : "";
+      validationEl.innerHTML =
+        `${badge} &nbsp; total <b>${v.total}</b> &nbsp;·&nbsp; malformed bbox <b>${v.malformedBBox}</b> ` +
+        `&nbsp;·&nbsp; degenerate (zero-area, allowed by geometry.ts) <b>${v.degenerateBBox}</b> ` +
+        `&nbsp;·&nbsp; invalid confidence <b>${v.invalidConfidence}</b> ` +
+        `&nbsp;·&nbsp; invalid type <b>${v.invalidType}</b> &nbsp;·&nbsp; invalid source <b>${v.invalidSource}</b>` +
+        issues;
+    }
+
+    // Run history (Tool 1 §J) — in-memory; verify.buildRunHistoryEntry carries
+    // image NAME + dimensions only, never pixels.
+    function recordHistory(result, resolvedBackend, opts) {
+      const entry = verify.buildRunHistoryEntry({
+        timestamp: new Date().toISOString(),
+        imageName: pickedName,
+        imageWidth: srcCanvas?.width ?? null,
+        imageHeight: srcCanvas?.height ?? null,
+        backend: resolvedBackend,
+        options: opts,
+        detectionCount: result.detections.length,
+        totalMs: result.timings.totalMs,
+      });
+      history.unshift(entry);
+      renderHistory();
+    }
+    function renderHistory() {
+      if (!history.length) { historyBody.innerHTML = `<tr><td colspan="7" class="muted">no runs yet</td></tr>`; return; }
+      historyBody.innerHTML = history.map((h) => {
+        const stages = [h.options.vision && "vision", h.options.ocr && "ocr", h.options.faces && "faces"].filter(Boolean).join("+") || "—";
+        return `<tr>` +
+          `<td class="mono">${escapeHtml(h.timestamp.slice(11, 19))}</td>` +
+          `<td>${escapeHtml(h.imageName ?? "—")}</td>` +
+          `<td class="mono">${h.imageWidth ?? "?"}×${h.imageHeight ?? "?"}</td>` +
+          `<td class="mono">${escapeHtml(h.backend ?? "—")}</td>` +
+          `<td class="mono">${stages}</td>` +
+          `<td class="mono">${h.detectionCount}</td>` +
+          `<td class="mono">${h.totalMs}</td>` +
+        `</tr>`;
+      }).join("");
+    }
+
+    // Download the FULL PerceptionResult (the exact payload; detections is the contract).
+    dlBtn.addEventListener("click", () => {
+      if (!lastResult) return;
+      const blob = new Blob([JSON.stringify(lastResult, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "perception-result.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    copyBtn.addEventListener("click", async () => {
+      if (lastJson) { await navigator.clipboard.writeText(lastJson); setStatus("Shown JSON copied (local clipboard)."); }
+    });
+    // Download the rendered overlay PNG. NB: this image embeds the source pixels —
+    // treat it exactly like the source (keep local; never commit a real photo).
+    overlayBtn.addEventListener("click", () => {
+      if (!lastResult) return;
+      view.toBlob((blob) => {
+        if (!blob) return;
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "vision-overlay.png";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }, "image/png");
+    });
+  </script>
+</body>
+</html>

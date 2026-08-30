@@ -1,0 +1,48 @@
+{
+  "model": "Xenova/yolos-tiny",
+  "dtype": "fp32",
+  "backend": "cpu",
+  "runtime": "node",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "notes": "Node onnxruntime CPU EP; win32/x64; node v24.18.0",
+  "timestamp": "2026-08-30T16:33:15.173Z",
+  "modelLoadMs": 3474.33,
+  "firstInferenceMs": 1397.35,
+  "warm": {
+    "count": 5,
+    "averageMs": 1487.28,
+    "medianMs": 1481.32,
+    "minMs": 1448.1,
+    "maxMs": 1540.01,
+    "p95Ms": 1540.01,
+    "stdDevMs": 33.42
+  },
+  "detectionCountAvg": 1,
+  "resource": {
+    "heapMB": 31.3,
+    "peakHeapMB": 41.7,
+    "rssMB": 1066,
+    "cpuPercent": 463.8,
+    "gpuMemMB": null
+  },
+  "modelSizeBytes": 26227993,
+  "modelSizeMB": 25,
+  "confidence": {
+    "mean": 0.9997,
+    "min": 0.9997,
+    "max": 0.9997
+  },
+  "topDetection": {
+    "type": "sensitive_candidate",
+    "confidence": 0.9997,
+    "bbox": [
+      318,
+      329,
+      176,
+      128
+    ]
+  }
+}

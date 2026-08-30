@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Downloaded model artifacts (tesseract.js writes traineddata into the CWD;
+# transformers.js caches models under .cache). These are fetched on demand,
+# never committed — and must never contain anything but public model data.
+*.traineddata
+.cache/
+
+# Regenerable synthetic corpus (recreate with `npm run corpus:gen`).
+benchmarks/corpus/
+
+# Regenerable browser verification bundle (rebuild with `npm run verify:build`).
+benchmarks/dist/
+
+# Benchmark result JSON under benchmarks/results/ is intentionally NOT ignored:
+# it is the committed, reproducible evidence for the metrics in README.md.
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

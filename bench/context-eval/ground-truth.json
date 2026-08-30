@@ -1,0 +1,86 @@
+[
+  {
+    "image": "login-form.png",
+    "pageType": "login",
+    "headings": ["Sign in to your account"],
+    "interactive": ["username", "password", "log in"],
+    "facts": {
+      "hasTextInput": true,
+      "hasPasswordField": true,
+      "hasSubmitAction": true,
+      "hasFaces": false,
+      "hasTabularData": false
+    },
+    "keyTexts": ["sign", "in", "username", "password", "log", "account"]
+  },
+  {
+    "image": "dashboard.png",
+    "pageType": "dashboard",
+    "headings": ["Analytics Dashboard"],
+    "interactive": ["export report"],
+    "facts": {
+      "hasTextInput": false,
+      "hasPasswordField": false,
+      "hasSubmitAction": false,
+      "hasFaces": false,
+      "hasTabularData": false
+    },
+    "keyTexts": ["analytics", "dashboard", "revenue", "active", "users", "sessions", "export"]
+  },
+  {
+    "image": "invoice-table.png",
+    "pageType": "table",
+    "headings": ["Invoice 1042"],
+    "interactive": [],
+    "facts": {
+      "hasTextInput": false,
+      "hasPasswordField": false,
+      "hasSubmitAction": false,
+      "hasFaces": false,
+      "hasTabularData": true
+    },
+    "keyTexts": ["invoice", "item", "quantity", "price", "total", "widget", "gadget"]
+  },
+  {
+    "image": "article.png",
+    "pageType": "article",
+    "headings": ["The Quick Brown Fox"],
+    "interactive": [],
+    "facts": {
+      "hasTextInput": false,
+      "hasPasswordField": false,
+      "hasSubmitAction": false,
+      "hasFaces": false,
+      "hasTabularData": false
+    },
+    "keyTexts": ["lorem", "ipsum", "dolor", "quick", "brown", "fox"]
+  },
+  {
+    "image": "card-grid.png",
+    "pageType": "grid",
+    "headings": ["Featured Products"],
+    "interactive": [],
+    "facts": {
+      "hasTextInput": false,
+      "hasPasswordField": false,
+      "hasSubmitAction": false,
+      "hasFaces": false,
+      "hasTabularData": false
+    },
+    "keyTexts": ["featured", "products", "product", "alpha", "beta", "gamma"]
+  },
+  {
+    "image": "settings.png",
+    "pageType": "settings",
+    "headings": ["Settings"],
+    "interactive": ["notifications", "language", "save changes"],
+    "facts": {
+      "hasTextInput": true,
+      "hasPasswordField": false,
+      "hasSubmitAction": true,
+      "hasFaces": false,
+      "hasTabularData": false
+    },
+    "keyTexts": ["settings", "notifications", "language", "save", "changes", "enabled", "english"]
+  }
+]

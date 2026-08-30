@@ -1,0 +1,1112 @@
+{
+  "role": 4,
+  "kind": "role4-verification-manifest",
+  "note": "Consolidated on-disk evidence for verification.html. Dev/evidence tooling; contains metrics only — no raw images, no recognized OCR text.",
+  "repoRootName": "REDACT-SIH",
+  "artifacts": {
+    "contextEval": {
+      "path": "bench/context-eval/results.json",
+      "exists": true,
+      "mtimeMs": 1787947025851.6255,
+      "data": {
+        "pages": 6,
+        "pageTypeAccuracy": 1,
+        "meanFactAccuracy": 0.9667,
+        "meanInteractiveRecall": 0.8889,
+        "meanKeyTextRecall": 0.9246,
+        "metric1Score": 0.9544,
+        "perPage": [
+          {
+            "id": "login-form.png",
+            "score": 0.9
+          },
+          {
+            "id": "dashboard.png",
+            "score": 1
+          },
+          {
+            "id": "invoice-table.png",
+            "score": 1
+          },
+          {
+            "id": "article.png",
+            "score": 1
+          },
+          {
+            "id": "card-grid.png",
+            "score": 1
+          },
+          {
+            "id": "settings.png",
+            "score": 0.8262
+          }
+        ]
+      },
+      "error": null
+    },
+    "ocrEval": {
+      "path": "packages/vision/benchmarks/results/ocr-eval.json",
+      "exists": true,
+      "mtimeMs": 1787698567337.7747,
+      "data": {
+        "overall": {
+          "precision": 1,
+          "recall": 0.9592,
+          "f1": 0.9792,
+          "truePositives": 94,
+          "falsePositives": 0,
+          "falseNegatives": 4
+        },
+        "meanCER": 0.1576,
+        "perPage": [
+          {
+            "image": "login-form.png",
+            "f1": 0.9167,
+            "recall": 0.8462,
+            "precision": 1,
+            "cer": 0.0959
+          },
+          {
+            "image": "dashboard.png",
+            "f1": 1,
+            "recall": 1,
+            "precision": 1,
+            "cer": 0.3171
+          },
+          {
+            "image": "invoice-table.png",
+            "f1": 1,
+            "recall": 1,
+            "precision": 1,
+            "cer": 0
+          },
+          {
+            "image": "article.png",
+            "f1": 1,
+            "recall": 1,
+            "precision": 1,
+            "cer": 0
+          },
+          {
+            "image": "card-grid.png",
+            "f1": 1,
+            "recall": 1,
+            "precision": 1,
+            "cer": 0.3158
+          },
+          {
+            "image": "settings.png",
+            "f1": 0.8333,
+            "recall": 0.7143,
+            "precision": 1,
+            "cer": 0.2167
+          }
+        ]
+      },
+      "error": null
+    },
+    "sweep": {
+      "path": "packages/vision/benchmarks/results/sweep.json",
+      "exists": true,
+      "mtimeMs": 1787947058905.7664,
+      "data": {
+        "engine": "tesseract.js + screen-state",
+        "runtime": "node v24.18.0 win32/x64",
+        "points": [
+          {
+            "scale": 0.5,
+            "resolution": "0.5x",
+            "width": 400,
+            "height": 300,
+            "metric1Score": 0.7762,
+            "latencyMsMean": 59.85,
+            "latencyMsMedian": 57.7,
+            "peakHeapMB": 12.8
+          },
+          {
+            "scale": 0.75,
+            "resolution": "0.75x",
+            "width": 600,
+            "height": 450,
+            "metric1Score": 0.9544,
+            "latencyMsMean": 67.87,
+            "latencyMsMedian": 62.53,
+            "peakHeapMB": 12.5
+          },
+          {
+            "scale": 1,
+            "resolution": "1x",
+            "width": 800,
+            "height": 600,
+            "metric1Score": 0.9544,
+            "latencyMsMean": 91.95,
+            "latencyMsMedian": 78.44,
+            "peakHeapMB": 13.3
+          },
+          {
+            "scale": 1.25,
+            "resolution": "1.25x",
+            "width": 1000,
+            "height": 750,
+            "metric1Score": 0.9544,
+            "latencyMsMean": 102.52,
+            "latencyMsMedian": 89.31,
+            "peakHeapMB": 10.9
+          },
+          {
+            "scale": 1.5,
+            "resolution": "1.5x",
+            "width": 1200,
+            "height": 900,
+            "metric1Score": 0.9544,
+            "latencyMsMean": 147.39,
+            "latencyMsMedian": 113.93,
+            "peakHeapMB": 12
+          }
+        ]
+      },
+      "error": null
+    },
+    "vitEval": {
+      "path": "packages/vision/benchmarks/results/vit-ablation.json",
+      "exists": true,
+      "mtimeMs": 1787947034581.767,
+      "data": {
+        "model": "Xenova/mobileclip_s0",
+        "backend": "cpu",
+        "dtype": "fp32",
+        "runtime": "node v24.18.0 win32/x64",
+        "modelLoadMs": 422,
+        "pageCount": 6,
+        "config": {
+          "fusionWeight": 0.75,
+          "minSimilarity": 0.2,
+          "minConfidence": 0.35,
+          "note": "minSimilarity is the abstain gate and the one hand-calibrated number in this path; fusionWeight is argued from failure-mode asymmetry, not fitted (the sweep below is flat on this corpus). See screen-state.ts."
+        },
+        "latency": {
+          "perImageMedianMs": 40,
+          "perImageMinMs": 37,
+          "perImageMaxMs": 59
+        },
+        "textBank": {
+          "model": "Xenova/mobileclip_s0",
+          "prompts": 21,
+          "dim": 512,
+          "note": "Pre-computed offline; the CLIP text tower is never downloaded or run on the client."
+        },
+        "conditions": {
+          "heuristic": {
+            "pages": 6,
+            "pageTypeAccuracy": 1,
+            "meanFactAccuracy": 0.9667,
+            "meanInteractiveRecall": 0.8889,
+            "meanKeyTextRecall": 0.9246,
+            "metric1Score": 0.9544
+          },
+          "vit": {
+            "pages": 6,
+            "pageTypeAccuracy": 1,
+            "meanFactAccuracy": 0.9667,
+            "meanInteractiveRecall": 0.8889,
+            "meanKeyTextRecall": 0.9246,
+            "metric1Score": 0.9544
+          },
+          "fused": {
+            "pages": 6,
+            "pageTypeAccuracy": 1,
+            "meanFactAccuracy": 0.9667,
+            "meanInteractiveRecall": 0.8889,
+            "meanKeyTextRecall": 0.9246,
+            "metric1Score": 0.9544
+          }
+        },
+        "pageTypeAccuracy": {
+          "heuristic": 1,
+          "vit": 1,
+          "fused": 1,
+          "ocrBlindHeuristic": 0,
+          "ocrBlindVit": 1
+        },
+        "weightSweep": [
+          {
+            "weight": 0,
+            "pageTypeAccuracy": 1,
+            "metric1Score": 0.9544
+          },
+          {
+            "weight": 0.25,
+            "pageTypeAccuracy": 1,
+            "metric1Score": 0.9544
+          },
+          {
+            "weight": 0.5,
+            "pageTypeAccuracy": 1,
+            "metric1Score": 0.9544
+          },
+          {
+            "weight": 0.75,
+            "pageTypeAccuracy": 1,
+            "metric1Score": 0.9544
+          },
+          {
+            "weight": 1,
+            "pageTypeAccuracy": 1,
+            "metric1Score": 0.9544
+          }
+        ],
+        "caveats": [
+          "The corpus is self-authored and synthetic; see bench/holdout/ for the held-out condition on pages this team did not create.",
+          "The ViT is zero-shot — the prompts are generic English and no page in this corpus was used to select or tune them.",
+          "int8/q8 weights destroy CLIP embedding geometry (measured 1/6 page-type accuracy vs 6/6 at fp32). Quantization is not automatically safe.",
+          "The abstain floor (minSimilarity 0.2) is calibrated on 13 pages. Its tightest margin is article.png at top similarity 0.229 — only 0.029 of headroom. Raising the floor would start rejecting correct answers on prose-heavy pages.",
+          "Every number here is from Node, not a browser. Node heap and the WASM execution provider are not Chrome's WebGPU path; see docs/vision/browser-verification.md."
+        ],
+        "similarity": {
+          "scored": 6,
+          "tightestCorrect": 0.2286,
+          "tightestCorrectPage": "article.png"
+        }
+      },
+      "error": null
+    },
+    "stressEval": {
+      "path": "packages/vision/benchmarks/results/stress-eval.json",
+      "exists": true,
+      "mtimeMs": 1787947044246.0002,
+      "data": {
+        "provenance": "adversarial-synthetic",
+        "provenanceNote": "Pages authored by this team specifically to defeat the screen-state lexicons: unseen vocabulary, unseen layouts, cross-class decoy words, and one page whose correct answer is \"unknown\". Labels are declared by the generator before any pipeline runs, so they cannot drift toward the output. This measures generalization across wording and layout — it does NOT measure real-world distribution. For that, see bench/holdout/.",
+        "model": "Xenova/mobileclip_s0",
+        "backend": "cpu",
+        "dtype": "fp32",
+        "runtime": "node v24.18.0 win32/x64",
+        "pageCount": 7,
+        "abstainedCount": 1,
+        "config": {
+          "fusionWeight": 0.75,
+          "minSimilarity": 0.2,
+          "minConfidence": 0.35
+        },
+        "conditions": {
+          "heuristic": {
+            "pages": 7,
+            "pageTypeAccuracy": 0.1429,
+            "meanFactAccuracy": 0.8571,
+            "meanInteractiveRecall": 0.7143,
+            "meanKeyTextRecall": 0.8619,
+            "metric1Score": 0.5795
+          },
+          "vit": {
+            "pages": 7,
+            "pageTypeAccuracy": 1,
+            "meanFactAccuracy": 0.8571,
+            "meanInteractiveRecall": 0.7143,
+            "meanKeyTextRecall": 0.8619,
+            "metric1Score": 0.8795
+          },
+          "fused": {
+            "pages": 7,
+            "pageTypeAccuracy": 1,
+            "meanFactAccuracy": 0.8571,
+            "meanInteractiveRecall": 0.7143,
+            "meanKeyTextRecall": 0.8619,
+            "metric1Score": 0.8795
+          }
+        },
+        "pageTypeAccuracy": {
+          "heuristic": 0.1429,
+          "vitRaw": 0.8571,
+          "vit": 1,
+          "fused": 1
+        },
+        "weightSweep": [
+          {
+            "weight": 0,
+            "pageTypeAccuracy": 0.4286,
+            "metric1Score": 0.6795
+          },
+          {
+            "weight": 0.25,
+            "pageTypeAccuracy": 0.5714,
+            "metric1Score": 0.7295
+          },
+          {
+            "weight": 0.5,
+            "pageTypeAccuracy": 0.8571,
+            "metric1Score": 0.8295
+          },
+          {
+            "weight": 0.75,
+            "pageTypeAccuracy": 1,
+            "metric1Score": 0.8795
+          },
+          {
+            "weight": 1,
+            "pageTypeAccuracy": 1,
+            "metric1Score": 0.8795
+          }
+        ],
+        "similarity": {
+          "scored": 7,
+          "tightestCorrect": 0.224,
+          "tightestCorrectPage": "stress-two-column.png",
+          "highestAbstained": 0.1567,
+          "highestAbstainedPage": "stress-sparse.png"
+        }
+      },
+      "error": null
+    },
+    "holdoutEval": {
+      "path": "packages/vision/benchmarks/results/holdout-eval.json",
+      "exists": true,
+      "mtimeMs": 1787959256853.1995,
+      "data": {
+        "provenance": "third-party-captured",
+        "provenanceNote": "Pages captured from software this team did not write (see bench/holdout/README.md for the capture rules and each page's recorded source). Labels are hand-written from the image before any pipeline runs; labelsSha256 below pins the label file, so a label edited after seeing a score is visible across runs. Pages themselves are gitignored: third-party screenshots are not ours to redistribute. This is the only metric-1 number in this repo scored on a real-world distribution.",
+        "model": "Xenova/mobileclip_s0",
+        "backend": "cpu",
+        "dtype": "fp32",
+        "runtime": "node v24.18.0 win32/x64",
+        "pageCount": 17,
+        "abstainedCount": 3,
+        "labelsFile": "bench/holdout/labels.json",
+        "labelsSha256": "315b647b60b29fa1e1bd115bf963348af4bd2cf6065731b57a81165ce824e208",
+        "config": {
+          "fusionWeight": 0.75,
+          "minSimilarity": 0.2,
+          "minConfidence": 0.35
+        },
+        "conditions": {
+          "heuristic": {
+            "pages": 17,
+            "pageTypeAccuracy": 0.1765,
+            "meanFactAccuracy": 0.8588,
+            "meanInteractiveRecall": 0.1838,
+            "meanKeyTextRecall": 0.9079,
+            "metric1Score": 0.4948
+          },
+          "vit": {
+            "pages": 17,
+            "pageTypeAccuracy": 0.6471,
+            "meanFactAccuracy": 0.8588,
+            "meanInteractiveRecall": 0.1838,
+            "meanKeyTextRecall": 0.9079,
+            "metric1Score": 0.6595
+          },
+          "fused": {
+            "pages": 17,
+            "pageTypeAccuracy": 0.5882,
+            "meanFactAccuracy": 0.8588,
+            "meanInteractiveRecall": 0.1838,
+            "meanKeyTextRecall": 0.9079,
+            "metric1Score": 0.6389
+          },
+          "ocrBlindVit": {
+            "pages": 17,
+            "pageTypeAccuracy": 0.7647,
+            "meanFactAccuracy": 0.7059,
+            "meanInteractiveRecall": 0,
+            "meanKeyTextRecall": 0,
+            "metric1Score": 0.4441
+          }
+        },
+        "pageTypeAccuracy": {
+          "heuristic": 0.1765,
+          "vitRaw": 0.6471,
+          "vit": 0.6471,
+          "fused": 0.5882,
+          "ocrBlindVit": 0.7647
+        },
+        "weightSweep": [
+          {
+            "weight": 0,
+            "pageTypeAccuracy": 0.2353,
+            "metric1Score": 0.5154
+          },
+          {
+            "weight": 0.25,
+            "pageTypeAccuracy": 0.4706,
+            "metric1Score": 0.5978
+          },
+          {
+            "weight": 0.5,
+            "pageTypeAccuracy": 0.5882,
+            "metric1Score": 0.6389
+          },
+          {
+            "weight": 0.75,
+            "pageTypeAccuracy": 0.5882,
+            "metric1Score": 0.6389
+          },
+          {
+            "weight": 1,
+            "pageTypeAccuracy": 0.6471,
+            "metric1Score": 0.6595
+          }
+        ],
+        "similarity": {
+          "scored": 17,
+          "tightestCorrect": 0.206,
+          "tightestCorrectPage": "github-explore.png",
+          "highestAbstained": 0.2102,
+          "highestAbstainedPage": "impactmojo-dashboard.png"
+        }
+      },
+      "error": null
+    },
+    "roiBench": {
+      "path": "packages/vision/benchmarks/results/roi-bench.json",
+      "exists": true,
+      "mtimeMs": 1788019536856.91,
+      "data": {
+        "kind": "role4-roi-bench",
+        "generatedAt": "2026-08-29T16:05:36.855Z",
+        "runtime": "node v24.18.0",
+        "platform": "win32/x64",
+        "backend": "cpu",
+        "model": "Xenova/yolos-tiny",
+        "dtype": "fp32",
+        "modelSizeMB": 25,
+        "stages": [
+          "detector",
+          "ocr"
+        ],
+        "runsPerCondition": 3,
+        "candidateSource": "corpus ground-truth text boxes (not a live coarse pass)",
+        "aggregates": [
+          {
+            "stage": "detector",
+            "scenario": "full-frame",
+            "pages": 6,
+            "medianTotalMs": 2179.97,
+            "medianStageMs": 2179.97,
+            "meanCoverage": 1,
+            "latencyRatio": null,
+            "pixelRatio": null,
+            "wins": false,
+            "note": "baseline: one pass over the whole page"
+          },
+          {
+            "stage": "detector",
+            "scenario": "roi-all",
+            "pages": 6,
+            "medianTotalMs": 5063.85,
+            "medianStageMs": 5054.93,
+            "meanCoverage": 0.1569,
+            "latencyRatio": 2.323,
+            "pixelRatio": 0.148,
+            "wins": false,
+            "note": "2.32x SLOWER than full-frame; 14.8% of the pixels; expected for this stage: the image processor normalizes the SHORTEST edge, so a small wide crop is UPSCALED to more pixels than the downscaled full frame"
+          },
+          {
+            "stage": "detector",
+            "scenario": "roi-changed",
+            "pages": 6,
+            "medianTotalMs": 359.76,
+            "medianStageMs": 355.91,
+            "meanCoverage": 0.0409,
+            "latencyRatio": 0.165,
+            "pixelRatio": 0.045,
+            "wins": true,
+            "note": "6.06x faster than full-frame; 4.5% of the pixels"
+          },
+          {
+            "stage": "ocr",
+            "scenario": "full-frame",
+            "pages": 6,
+            "medianTotalMs": 98.87,
+            "medianStageMs": 98.87,
+            "meanCoverage": 1,
+            "latencyRatio": null,
+            "pixelRatio": null,
+            "wins": false,
+            "note": "baseline: one pass over the whole page"
+          },
+          {
+            "stage": "ocr",
+            "scenario": "roi-all",
+            "pages": 6,
+            "medianTotalMs": 92.05,
+            "medianStageMs": 80.43,
+            "meanCoverage": 0.1569,
+            "latencyRatio": 0.931,
+            "pixelRatio": 0.148,
+            "wins": true,
+            "note": "1.07x faster than full-frame; 14.8% of the pixels"
+          },
+          {
+            "stage": "ocr",
+            "scenario": "roi-changed",
+            "pages": 6,
+            "medianTotalMs": 23.34,
+            "medianStageMs": 20.91,
+            "meanCoverage": 0.0409,
+            "latencyRatio": 0.236,
+            "pixelRatio": 0.045,
+            "wins": true,
+            "note": "4.24x faster than full-frame; 4.5% of the pixels"
+          }
+        ],
+        "anyWin": true,
+        "winners": [
+          "detector/roi-changed",
+          "ocr/roi-all",
+          "ocr/roi-changed"
+        ],
+        "verdict": "ROI routing measurably reduces latency for: detector/roi-changed, ocr/roi-all, ocr/roi-changed",
+        "resource": {
+          "heapMB": 31.4,
+          "peakHeapMB": 41.9,
+          "rssMB": 2248.3,
+          "cpuPercent": 473.1,
+          "gpuMemMB": null
+        },
+        "caveats": [
+          "Candidate regions come from labelled ground truth. At runtime the same role is played by OCR clusters, DOM hints, or a frame-difference mask, and producing those candidates is not free.",
+          "Node/CPU only (backend=cpu). Browser WebGPU ratios will differ: per-crop texture upload and kernel-launch overhead exist there and not here.",
+          "Under Node a crop is a sharp extract, plus a PNG encode for the OCR arm. In the browser it is a canvas drawImage with no encode, so cropMs here is an upper bound on the browser's crop cost.",
+          "The detector's image processor normalizes the SHORTEST edge (yolos-tiny 512/1333, detr-resnet-50 800/1333), so a small wide crop is upscaled and can cost MORE than the downscaled full frame. Both signs are reported.",
+          "roi-changed re-runs one region, the temporal case the spec describes. It is a latency measurement, not an accuracy claim: detections outside the changed region are carried over, not recomputed.",
+          "Synthetic, non-PII corpus. No pixels and no recognized OCR text are stored in this artifact."
+        ]
+      },
+      "error": null
+    },
+    "nodeBench": {
+      "path": "packages/vision/benchmarks/results/node-xenova-detr-resnet-50-fp32.json",
+      "exists": true,
+      "mtimeMs": 1788107498250.6433,
+      "data": {
+        "model": "Xenova/detr-resnet-50",
+        "dtype": "fp32",
+        "backend": "cpu",
+        "runtime": "node",
+        "modelSizeMB": 159.1,
+        "detectionCountAvg": 1,
+        "resolution": [
+          1920,
+          1080
+        ],
+        "topDetection": {
+          "type": "sensitive_candidate",
+          "confidence": 0.9969,
+          "bbox": [
+            313,
+            312,
+            138,
+            150
+          ]
+        },
+        "warm": {
+          "count": 5,
+          "averageMs": 964.33,
+          "medianMs": 961.09,
+          "minMs": 938.54,
+          "maxMs": 1008.88,
+          "p95Ms": 1008.88,
+          "stdDevMs": 24.85
+        },
+        "resource": {
+          "heapMB": 31.3,
+          "peakHeapMB": 38.2,
+          "rssMB": 851.3,
+          "cpuPercent": 547.9,
+          "gpuMemMB": null
+        }
+      },
+      "error": null
+    },
+    "nodeBenches": [
+      {
+        "path": "packages/vision/benchmarks/results/node-xenova-detr-resnet-50-fp32.json",
+        "exists": true,
+        "mtimeMs": 1788107498250.6433,
+        "data": {
+          "model": "Xenova/detr-resnet-50",
+          "dtype": "fp32",
+          "backend": "cpu",
+          "runtime": "node",
+          "modelSizeMB": 159.1,
+          "detectionCountAvg": 1,
+          "resolution": [
+            1920,
+            1080
+          ],
+          "topDetection": {
+            "type": "sensitive_candidate",
+            "confidence": 0.9969,
+            "bbox": [
+              313,
+              312,
+              138,
+              150
+            ]
+          },
+          "warm": {
+            "count": 5,
+            "averageMs": 964.33,
+            "medianMs": 961.09,
+            "minMs": 938.54,
+            "maxMs": 1008.88,
+            "p95Ms": 1008.88,
+            "stdDevMs": 24.85
+          },
+          "resource": {
+            "heapMB": 31.3,
+            "peakHeapMB": 38.2,
+            "rssMB": 851.3,
+            "cpuPercent": 547.9,
+            "gpuMemMB": null
+          }
+        },
+        "error": null
+      },
+      {
+        "path": "packages/vision/benchmarks/results/node-xenova-detr-resnet-50-q8.json",
+        "exists": true,
+        "mtimeMs": 1788107520859.0432,
+        "data": {
+          "model": "Xenova/detr-resnet-50",
+          "dtype": "q8",
+          "backend": "cpu",
+          "runtime": "node",
+          "modelSizeMB": 41.1,
+          "detectionCountAvg": 1,
+          "resolution": [
+            1920,
+            1080
+          ],
+          "topDetection": {
+            "type": "sensitive_candidate",
+            "confidence": 0.9953,
+            "bbox": [
+              308,
+              302,
+              158,
+              168
+            ]
+          },
+          "warm": {
+            "count": 5,
+            "averageMs": 1054.83,
+            "medianMs": 1044.41,
+            "minMs": 1022.76,
+            "maxMs": 1107.76,
+            "p95Ms": 1107.76,
+            "stdDevMs": 29.79
+          },
+          "resource": {
+            "heapMB": 29.4,
+            "peakHeapMB": 41.7,
+            "rssMB": 753.2,
+            "cpuPercent": 556.1,
+            "gpuMemMB": null
+          }
+        },
+        "error": null
+      },
+      {
+        "path": "packages/vision/benchmarks/results/node-xenova-yolos-tiny-fp32.json",
+        "exists": true,
+        "mtimeMs": 1788107595173.8635,
+        "data": {
+          "model": "Xenova/yolos-tiny",
+          "dtype": "fp32",
+          "backend": "cpu",
+          "runtime": "node",
+          "modelSizeMB": 25,
+          "detectionCountAvg": 1,
+          "resolution": [
+            1920,
+            1080
+          ],
+          "topDetection": {
+            "type": "sensitive_candidate",
+            "confidence": 0.9997,
+            "bbox": [
+              318,
+              329,
+              176,
+              128
+            ]
+          },
+          "warm": {
+            "count": 5,
+            "averageMs": 1487.28,
+            "medianMs": 1481.32,
+            "minMs": 1448.1,
+            "maxMs": 1540.01,
+            "p95Ms": 1540.01,
+            "stdDevMs": 33.42
+          },
+          "resource": {
+            "heapMB": 31.3,
+            "peakHeapMB": 41.7,
+            "rssMB": 1066,
+            "cpuPercent": 463.8,
+            "gpuMemMB": null
+          }
+        },
+        "error": null
+      },
+      {
+        "path": "packages/vision/benchmarks/results/node-xenova-yolos-tiny-q8.json",
+        "exists": true,
+        "mtimeMs": 1788107543041.728,
+        "data": {
+          "model": "Xenova/yolos-tiny",
+          "dtype": "q8",
+          "backend": "cpu",
+          "runtime": "node",
+          "modelSizeMB": 9.2,
+          "detectionCountAvg": 1,
+          "resolution": [
+            1920,
+            1080
+          ],
+          "topDetection": {
+            "type": "sensitive_candidate",
+            "confidence": 0.9997,
+            "bbox": [
+              320,
+              329,
+              170,
+              125
+            ]
+          },
+          "warm": {
+            "count": 5,
+            "averageMs": 1332.7,
+            "medianMs": 1353.75,
+            "minMs": 1248.49,
+            "maxMs": 1369.59,
+            "p95Ms": 1369.59,
+            "stdDevMs": 44.44
+          },
+          "resource": {
+            "heapMB": 29.4,
+            "peakHeapMB": 37.9,
+            "rssMB": 1013.7,
+            "cpuPercent": 477,
+            "gpuMemMB": null
+          }
+        },
+        "error": null
+      }
+    ],
+    "browserBenches": [
+      {
+        "path": "packages/vision/benchmarks/results/browser-chrome-wasm.json",
+        "exists": true,
+        "mtimeMs": 1788112181572.714,
+        "data": {
+          "kind": "role4-browser-cell",
+          "note": "One (browser, backend) cell, captured live in that browser by benchmarks/verification.html. Metrics only: no raw image, no recognized OCR text, no face boxes. Proves this cell and no other.",
+          "runtime": "chrome",
+          "backend": "wasm",
+          "provenance": "live-session",
+          "capturedAt": "2026-08-30T17:49:41.349Z",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
+          "webgpuPresent": true,
+          "detector": {
+            "model": "Xenova/detr-resnet-50",
+            "warmMedianMs": 6075.300000000745,
+            "detectionCount": 1,
+            "ranAt": "2026-08-30T17:49:18.655Z"
+          },
+          "vit": {
+            "model": "Xenova/mobileclip_s0",
+            "dtype": "fp32",
+            "warmMedianMs": 252.80000000074506,
+            "pageType": "settings",
+            "ranAt": "2026-08-30T17:49:20.543Z"
+          },
+          "face": {
+            "attempted": true,
+            "available": true,
+            "detector": "MediaPipe BlazeFace (short-range)",
+            "count": 0,
+            "error": null
+          },
+          "roi": {
+            "ran": true,
+            "regionCount": 1,
+            "coverage": 1,
+            "savedFraction": 0,
+            "fullFrame": true,
+            "planMs": 0.19999999925494194
+          },
+          "resource": {
+            "exposed": true,
+            "jsHeapUsedMB": 172,
+            "jsHeapTotalMB": 175,
+            "jsHeapLimitMB": 4192
+          },
+          "image": {
+            "source": "default-synthetic",
+            "name": "test-image.png",
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "error": null
+      },
+      {
+        "path": "packages/vision/benchmarks/results/browser-chrome-webgpu.json",
+        "exists": true,
+        "mtimeMs": 1788112181535.1147,
+        "data": {
+          "kind": "role4-browser-cell",
+          "note": "One (browser, backend) cell, captured live in that browser by benchmarks/verification.html. Metrics only: no raw image, no recognized OCR text, no face boxes. Proves this cell and no other.",
+          "runtime": "chrome",
+          "backend": "webgpu",
+          "provenance": "live-session",
+          "capturedAt": "2026-08-30T17:49:41.349Z",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
+          "webgpuPresent": true,
+          "detector": {
+            "model": "Xenova/detr-resnet-50",
+            "warmMedianMs": 732.5999999977648,
+            "detectionCount": 1,
+            "ranAt": "2026-08-30T17:47:24.835Z"
+          },
+          "vit": {
+            "model": "Xenova/mobileclip_s0",
+            "dtype": "fp16",
+            "warmMedianMs": 94,
+            "pageType": "settings",
+            "ranAt": "2026-08-30T17:47:26.028Z"
+          },
+          "face": {
+            "attempted": true,
+            "available": true,
+            "detector": "MediaPipe BlazeFace (short-range)",
+            "count": 0,
+            "error": null
+          },
+          "roi": {
+            "ran": true,
+            "regionCount": 1,
+            "coverage": 1,
+            "savedFraction": 0,
+            "fullFrame": true,
+            "planMs": 0.19999999925494194
+          },
+          "resource": {
+            "exposed": true,
+            "jsHeapUsedMB": 172,
+            "jsHeapTotalMB": 175,
+            "jsHeapLimitMB": 4192
+          },
+          "image": {
+            "source": "default-synthetic",
+            "name": "test-image.png",
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "error": null
+      },
+      {
+        "path": "packages/vision/benchmarks/results/browser-chromium-embedded-wasm.json",
+        "exists": true,
+        "mtimeMs": 1787924298059.2935,
+        "data": {
+          "kind": "role4-browser-cell",
+          "note": "One (browser, backend) cell, captured live in that browser by benchmarks/verification.html. Metrics only: no raw image and no recognized OCR text. Proves this cell and no other.",
+          "runtime": "chromium-embedded",
+          "backend": "wasm",
+          "provenance": "live-session",
+          "capturedAt": "2026-08-28T13:37:25.802Z",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.37937.3 Chrome/148.0.7778.280 Electron/42.10.0 Safari/537.36 MSIX",
+          "webgpuPresent": true,
+          "detector": {
+            "model": "Xenova/detr-resnet-50",
+            "warmMedianMs": 5841.399999991059,
+            "detectionCount": 1,
+            "ranAt": "2026-08-28T13:37:22.826Z"
+          },
+          "vit": {
+            "model": "Xenova/mobileclip_s0",
+            "dtype": "fp32",
+            "warmMedianMs": 238.79999999701977,
+            "pageType": "form",
+            "ranAt": "2026-08-28T13:37:24.375Z"
+          },
+          "resource": {
+            "exposed": true,
+            "jsHeapUsedMB": 164.5,
+            "jsHeapTotalMB": 167.1,
+            "jsHeapLimitMB": 4096
+          }
+        },
+        "error": null
+      },
+      {
+        "path": "packages/vision/benchmarks/results/browser-chromium-embedded-webgpu.json",
+        "exists": true,
+        "mtimeMs": 1787924286364.632,
+        "data": {
+          "kind": "role4-browser-cell",
+          "note": "One (browser, backend) cell, captured live in that browser by benchmarks/verification.html. Metrics only: no raw image and no recognized OCR text. Proves this cell and no other.",
+          "runtime": "chromium-embedded",
+          "backend": "webgpu",
+          "provenance": "live-session",
+          "capturedAt": "2026-08-28T13:37:25.802Z",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/1.37937.3 Chrome/148.0.7778.280 Electron/42.10.0 Safari/537.36 MSIX",
+          "webgpuPresent": true,
+          "detector": {
+            "model": "Xenova/detr-resnet-50",
+            "warmMedianMs": 220.59999999403954,
+            "detectionCount": 1,
+            "ranAt": "2026-08-28T13:35:14.374Z"
+          },
+          "vit": {
+            "model": "Xenova/mobileclip_s0",
+            "dtype": "fp16",
+            "warmMedianMs": 38,
+            "pageType": "form",
+            "ranAt": "2026-08-28T13:35:15.329Z"
+          },
+          "resource": {
+            "exposed": true,
+            "jsHeapUsedMB": 164.5,
+            "jsHeapTotalMB": 167.1,
+            "jsHeapLimitMB": 4096
+          }
+        },
+        "error": null
+      },
+      {
+        "path": "packages/vision/benchmarks/results/browser-firefox-wasm.json",
+        "exists": true,
+        "mtimeMs": 1788112253626.9211,
+        "data": {
+          "kind": "role4-browser-cell",
+          "note": "One (browser, backend) cell, captured live in that browser by benchmarks/verification.html. Metrics only: no raw image, no recognized OCR text, no face boxes. Proves this cell and no other.",
+          "runtime": "firefox",
+          "backend": "wasm",
+          "provenance": "live-session",
+          "capturedAt": "2026-08-30T17:50:53.601Z",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:154.0) Gecko/20100101 Firefox/154.0",
+          "webgpuPresent": true,
+          "detector": {
+            "model": "Xenova/detr-resnet-50",
+            "warmMedianMs": 5632,
+            "detectionCount": 1,
+            "ranAt": "2026-08-30T17:50:38.186Z"
+          },
+          "vit": {
+            "model": "Xenova/mobileclip_s0",
+            "dtype": "fp32",
+            "warmMedianMs": 226,
+            "pageType": "settings",
+            "ranAt": "2026-08-30T17:50:39.941Z"
+          },
+          "face": {
+            "attempted": true,
+            "available": true,
+            "detector": "MediaPipe BlazeFace (short-range)",
+            "count": 0,
+            "error": null
+          },
+          "roi": {
+            "ran": true,
+            "regionCount": 1,
+            "coverage": 1,
+            "savedFraction": 0,
+            "fullFrame": true,
+            "planMs": 0
+          },
+          "resource": {
+            "exposed": false
+          },
+          "image": {
+            "source": "default-synthetic",
+            "name": "test-image.png",
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "error": null
+      },
+      {
+        "path": "packages/vision/benchmarks/results/browser-firefox-webgpu.json",
+        "exists": true,
+        "mtimeMs": 1788112253624.9197,
+        "data": {
+          "kind": "role4-browser-cell",
+          "note": "One (browser, backend) cell, captured live in that browser by benchmarks/verification.html. Metrics only: no raw image, no recognized OCR text, no face boxes. Proves this cell and no other.",
+          "runtime": "firefox",
+          "backend": "webgpu",
+          "provenance": "live-session",
+          "capturedAt": "2026-08-30T17:50:53.601Z",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:154.0) Gecko/20100101 Firefox/154.0",
+          "webgpuPresent": true,
+          "detector": {
+            "model": "Xenova/detr-resnet-50",
+            "warmMedianMs": 1404,
+            "detectionCount": 1,
+            "ranAt": "2026-08-30T17:49:32.725Z"
+          },
+          "vit": {
+            "model": "Xenova/mobileclip_s0",
+            "dtype": "fp16",
+            "warmMedianMs": 200,
+            "pageType": "settings",
+            "ranAt": "2026-08-30T17:49:43.441Z"
+          },
+          "face": {
+            "attempted": true,
+            "available": true,
+            "detector": "MediaPipe BlazeFace (short-range)",
+            "count": 0,
+            "error": null
+          },
+          "roi": {
+            "ran": true,
+            "regionCount": 1,
+            "coverage": 1,
+            "savedFraction": 0,
+            "fullFrame": true,
+            "planMs": 0
+          },
+          "resource": {
+            "exposed": false
+          },
+          "image": {
+            "source": "default-synthetic",
+            "name": "test-image.png",
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "error": null
+      }
+    ],
+    "sweepSvgs": [
+      {
+        "path": "packages/vision/benchmarks/results/sweep-accuracy-vs-latency.svg",
+        "relativeToHtml": "results/sweep-accuracy-vs-latency.svg",
+        "exists": true
+      },
+      {
+        "path": "packages/vision/benchmarks/results/sweep-accuracy-vs-resource.svg",
+        "relativeToHtml": "results/sweep-accuracy-vs-resource.svg",
+        "exists": true
+      }
+    ],
+    "imageAudit": {
+      "source": "git",
+      "allowlist": [
+        "bench/context-eval/pages/*.png",
+        "packages/vision/tests/test-image.png",
+        "packages/vision/benchmarks/results/*.svg"
+      ],
+      "trackedCount": 9,
+      "historyCount": 9,
+      "findings": []
+    }
+  }
+}

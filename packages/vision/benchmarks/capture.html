@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EYEGLASS Role 4 — Held-out page capture</title>
+  <style>
+    :root { color-scheme: light dark; --g:#15803d; --a:#b45309; --r:#b91c1c; --m:#6b7280; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem; max-width: 1100px; }
+    h1 { font-size: 1.35rem; margin: 0 0 .25rem; }
+    h2 { font-size: 1.02rem; margin: 1.4rem 0 .4rem; border-bottom: 1px solid #8884; padding-bottom: .2rem; }
+    p.sub { margin: 0 0 1rem; opacity: .85; font-size: .88rem; line-height: 1.45; }
+    .tool-tag { display:inline-block; font-size:.68rem; letter-spacing:.04em; text-transform:uppercase;
+                background:#8883; padding:.15rem .5rem; border-radius:999px; margin-left:.5rem; vertical-align:middle; }
+    .banner { border-radius: 10px; padding: .8rem 1rem; margin: .5rem 0 1rem; font-size:.85rem; line-height:1.5; }
+    .warn { background:#b4530922; border:1px solid var(--a); }
+    button { padding: .5rem 1rem; border-radius: 6px; border: 1px solid #8886; cursor: pointer; font-size: .88rem; background: transparent; }
+    button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .5rem 0; }
+    label.field { display:inline-flex; flex-direction:column; font-size:.78rem; gap:.2rem; }
+    input[type=text] { padding:.35rem; border-radius:6px; border:1px solid #8886; min-width:20rem;
+                       font-family: ui-monospace, monospace; }
+    .mono { font-family: ui-monospace, monospace; }
+    .muted { opacity:.72; font-size:.8rem; }
+    video, canvas.shot { max-width:100%; border:1px solid #8884; border-radius:6px; background:#111; display:block; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; align-items:start; }
+    @media (max-width:900px){ .grid2 { grid-template-columns:1fr; } }
+    ol, ul { font-size:.86rem; line-height:1.55; }
+    code { font-family: ui-monospace, monospace; }
+    #status { font-size:.82rem; min-height:1.2em; }
+    .ok { color: var(--g); } .bad { color: var(--r); } .warnt { color: var(--a); }
+    table { border-collapse:collapse; font-size:.8rem; margin:.3rem 0; }
+    th, td { border:1px solid #8883; padding:.3rem .5rem; text-align:left; }
+    th { background:#8882; }
+  </style>
+</head>
+<body>
+
+  <h1>Held-out page capture <span class="tool-tag">dev / corpus tool</span></h1>
+  <p class="sub">
+    Grabs one frame of <b>another window or tab</b> and saves it as a PNG for <code>bench/holdout/pages/</code> — the
+    third-party corpus that makes metric&nbsp;1 a real-world number instead of a self-authored one. The frame is drawn to a
+    canvas in this tab and downloaded by the browser; <b>nothing is uploaded and no network request is made</b>. The
+    browser's own screen-capture picker is the boundary: this page can only see the surface you explicitly share.
+  </p>
+
+  <div class="banner warn">
+    <b>Before you capture, three rules from <code>bench/holdout/README.md</code>:</b>
+    <ul style="margin:.4rem 0 0;padding-left:1.2rem;">
+      <li><b>Someone else's pixels.</b> A page rendered by this repo is not held out — it belongs in
+        <code>stress-corpus.ts</code>. Capture real sites, vendor demo pages, open-source app screenshots.</li>
+      <li><b>No real personal data.</b> Log out first, or use a demo/seeded account. No real names, emails, addresses,
+        card numbers, or faces of people you know. If a page has incidental PII, close it and pick another —
+        <b>these PNGs are gitignored but they still sit on your disk.</b></li>
+      <li><b>Label from the image, never from the pipeline.</b> Fill in <code>labels.json</code> by looking at the
+        screenshot, before you run <code>holdout:eval</code>. A label edited after seeing a score turns a held-out set
+        into a tuning set, and the recorded label hash makes that visible.</li>
+    </ul>
+  </div>
+
+  <div class="row">
+    <button id="pick" class="primary">Pick a window or tab</button>
+    <button id="grab" disabled title="draw the current frame to a canvas">Grab frame</button>
+    <button id="stop" disabled>Stop sharing</button>
+  </div>
+  <div id="status" class="muted">not sharing.</div>
+
+  <div class="grid2">
+    <div>
+      <h2>Live surface</h2>
+      <video id="video" muted playsinline></video>
+      <div id="trackInfo" class="mono muted">no track</div>
+      <p class="muted">Shown at whatever size fits here; the <b>grab is always at the track's native resolution</b>,
+        so what you save is device pixels (README rule 5), not what this preview looks like.</p>
+    </div>
+    <div>
+      <h2>Grabbed frame</h2>
+      <canvas id="shot" class="shot" width="1" height="1"></canvas>
+      <div id="shotDims" class="mono muted">nothing grabbed yet</div>
+      <div class="row">
+        <label class="field">file name (no extension)
+          <input id="name" type="text" value="" placeholder="grafana-play-home" />
+        </label>
+      </div>
+      <div class="row">
+        <button id="save" class="primary" disabled>Save PNG</button>
+        <span class="muted">saves to your Downloads folder</span>
+      </div>
+      <p class="muted">Name it after where it came from — you have to type that source into
+        <code>capturedFrom</code> anyway, and a page with no recorded source cannot be shown to be third-party, so the
+        eval refuses it.</p>
+    </div>
+  </div>
+
+  <h2>Saved this session</h2>
+  <table id="savedTable" style="display:none;">
+    <thead><tr><th>file</th><th>size (device px)</th></tr></thead>
+    <tbody id="savedBody"></tbody>
+  </table>
+  <div id="savedNone" class="muted">nothing saved yet.</div>
+
+  <h2>Then</h2>
+  <ol>
+    <li>Move the PNGs from Downloads into <code>bench/holdout/pages/</code>.</li>
+    <li><code>cd packages/vision &amp;&amp; npm run holdout:label</code> — appends a blank entry per new PNG. It reads only
+      the PNG header for the frame size and <b>never runs the classifier</b>, so it cannot anchor your labels.</li>
+    <li>Edit <code>bench/holdout/labels.json</code>: fill each entry from the image, then set
+      <code>"labelled": true</code>. Entries left <code>false</code> are skipped, so a half-labelled file can never
+      inflate a score.</li>
+    <li><code>npm run holdout:eval</code> then <code>npm run evidence:collect</code>. R15 in the verification harness
+      flips PARTIAL&nbsp;→&nbsp;PASS on that artifact and nothing else — and only at <b>8 or more labelled pages</b>,
+      because below that a single label moves page-type accuracy by tens of points.</li>
+  </ol>
+  <p class="muted">Aim for 12–20 pages across <code>login</code>, <code>form</code>, <code>table</code>,
+    <code>grid</code>, <code>article</code>, <code>dashboard</code>, <code>settings</code> and <code>unknown</code>,
+    including at least one canvas/WebGL/map page where OCR has nothing to read — those are the pages the image model
+    exists for.</p>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let stream = null;
+    const saved = [];
+    /** Names already used this session, so a second grab cannot silently overwrite the first. */
+    const usedNames = new Set();
+
+    function setStatus(msg, cls) {
+      const el = $("status");
+      el.textContent = msg;
+      el.className = cls ? cls : "muted";
+    }
+
+    function slug(s) {
+      return (
+        String(s || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 60) || "page"
+      );
+    }
+
+    /**
+     * A track label is only a useful filename when it is the window/tab title.
+     * Chrome hands back `screen:0:0` / `window:12345:0` for some surfaces, and a
+     * canvas or virtual source can hand back an opaque id — slugging those
+     * produces a filename that says nothing about where the page came from, which
+     * is exactly what `capturedFrom` exists to prevent.
+     */
+    function titleFromTrack(label) {
+      const raw = String(label || "").trim();
+      if (!raw) return "";
+      if (/^(screen|window|monitor|web-contents|browser)[:\-]/i.test(raw)) return "";
+      const s = slug(raw);
+      const words = s.split("-").filter(Boolean);
+      // One long unbroken token is an id, not a title.
+      if (words.length <= 1 && s.length > 24) return "";
+      return s;
+    }
+
+    /**
+     * Report the track honestly, including when the browser handed back a
+     * downscaled surface. A capture smaller than the physical surface breaks
+     * README rule 5 (device pixels) and would quietly make every bbox in
+     * labels.json refer to a different coordinate space than the real screen.
+     */
+    function renderTrack() {
+      const track = stream && stream.getVideoTracks()[0];
+      if (!track) {
+        $("trackInfo").textContent = "no track";
+        return;
+      }
+      const s = track.getSettings ? track.getSettings() : {};
+      const parts = [
+        `surface ${s.displaySurface ?? "?"}`,
+        `${s.width ?? "?"}×${s.height ?? "?"}`,
+        `${Math.round(s.frameRate ?? 0)}fps`,
+      ];
+      const screenPx = `${Math.round(screen.width * devicePixelRatio)}×${Math.round(
+        screen.height * devicePixelRatio
+      )}`;
+      parts.push(`this display is ${screenPx} @dpr ${devicePixelRatio}`);
+      $("trackInfo").textContent = parts.join(" · ");
+      if (s.displaySurface === "monitor" && s.width && s.width < screen.width * devicePixelRatio) {
+        setStatus(
+          `sharing, but the track is ${s.width}px wide while this monitor is ${screenPx} — the browser downscaled it. ` +
+            `Use the OS screenshot tool instead for this page (README rule 5).`,
+          "warnt"
+        );
+      }
+    }
+
+    async function pick() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        setStatus(
+          "getDisplayMedia is unavailable here — this needs a real browser over http://localhost. " +
+            "Use the OS screenshot tool instead (README option B).",
+          "bad"
+        );
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({
+          // Ask for more than any real display so the browser caps at the true
+          // surface size rather than a 1280-wide default.
+          video: { width: { ideal: 7680 }, height: { ideal: 4320 }, frameRate: { ideal: 5 } },
+          audio: false,
+          // Chrome-only hints; ignored elsewhere. Excluding this tab keeps the
+          // picker from offering a recursive capture of the tool itself.
+          selfBrowserSurface: "exclude",
+          surfaceSwitching: "include",
+          monitorTypeSurfaces: "include",
+        });
+      } catch (err) {
+        setStatus(`no capture: ${err && err.message ? err.message : err}`, "bad");
+        return;
+      }
+
+      const video = $("video");
+      video.srcObject = stream;
+      try {
+        await video.play();
+      } catch {
+        /* autoplay refusal is harmless: the frame grab reads the element directly */
+      }
+      $("grab").disabled = false;
+      $("stop").disabled = false;
+      setStatus("sharing. Bring the page you want into view, then Grab frame.", "ok");
+      renderTrack();
+      const track = stream.getVideoTracks()[0];
+      // The user can stop sharing from the browser's own bar; reflect that.
+      track.addEventListener("ended", () => {
+        $("grab").disabled = true;
+        $("stop").disabled = true;
+        $("trackInfo").textContent = "no track";
+        setStatus("sharing stopped by the browser.");
+      });
+    }
+
+    function stopSharing() {
+      if (stream) for (const t of stream.getTracks()) t.stop();
+      stream = null;
+      $("video").srcObject = null;
+      $("grab").disabled = true;
+      $("stop").disabled = true;
+      $("trackInfo").textContent = "no track";
+      setStatus("not sharing.");
+    }
+
+    function grab() {
+      const video = $("video");
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      if (!w || !h) {
+        setStatus("no frame yet — give the shared surface a moment, then Grab again.", "bad");
+        return;
+      }
+      const c = $("shot");
+      c.width = w;
+      c.height = h;
+      c.getContext("2d").drawImage(video, 0, 0, w, h);
+      $("shotDims").textContent = `${w} × ${h} device px — this is what labels.json must record`;
+      $("save").disabled = false;
+      if (!$("name").value.trim()) {
+        const track = stream && stream.getVideoTracks()[0];
+        // The track label is the window/tab title on most platforms: a decent
+        // first guess, and it names the source you must record. Left blank when
+        // the browser hands back an opaque surface id instead of a title.
+        $("name").value = titleFromTrack(track && track.label);
+      }
+      setStatus(`grabbed ${w}×${h}. Check it below, name it, then Save PNG.`, "ok");
+    }
+
+    function uniqueName(base) {
+      let file = `${base}.png`;
+      let n = 2;
+      while (usedNames.has(file)) file = `${base}-${n++}.png`;
+      usedNames.add(file);
+      return file;
+    }
+
+    function renderSaved() {
+      $("savedTable").style.display = saved.length ? "" : "none";
+      $("savedNone").style.display = saved.length ? "none" : "";
+      $("savedBody").innerHTML = saved
+        .map((s) => `<tr><td class="mono">${s.file}</td><td class="mono">${s.w} × ${s.h}</td></tr>`)
+        .join("");
+    }
+
+    function save() {
+      const c = $("shot");
+      if (c.width < 2 || c.height < 2) {
+        setStatus("nothing grabbed yet.", "bad");
+        return;
+      }
+      const file = uniqueName(slug($("name").value));
+      c.toBlob((blob) => {
+        if (!blob) {
+          setStatus("the browser could not encode the PNG — try grabbing again.", "bad");
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = file;
+        a.click();
+        URL.revokeObjectURL(url);
+        saved.push({ file, w: c.width, h: c.height });
+        renderSaved();
+        setStatus(
+          `saved ${file} (${c.width}×${c.height}, ${(blob.size / 1024).toFixed(0)}KB). ` +
+            `Move it into bench/holdout/pages/ and remember its source URL.`,
+          "ok"
+        );
+        // Force a fresh name for the next page rather than silently appending -2.
+        $("name").value = "";
+        $("save").disabled = true;
+      }, "image/png");
+    }
+
+    $("pick").addEventListener("click", pick);
+    $("grab").addEventListener("click", grab);
+    $("stop").addEventListener("click", stopSharing);
+    $("save").addEventListener("click", save);
+    window.addEventListener("beforeunload", () => stopSharing());
+  </script>
+</body>
+</html>

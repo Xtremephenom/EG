@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EYEGLASS Role 4 — SIH Verification Harness</title>
+  <style>
+    :root { color-scheme: light dark; --g:#15803d; --a:#b45309; --r:#b91c1c; --b:#1d4ed8; --m:#6b7280; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem; max-width: 1180px; }
+    h1 { font-size: 1.35rem; margin: 0 0 .25rem; }
+    h2 { font-size: 1.02rem; margin: 1.4rem 0 .4rem; border-bottom: 1px solid #8884; padding-bottom: .2rem; }
+    p.sub { margin: 0 0 1rem; opacity: .85; font-size: .88rem; line-height: 1.45; }
+    .tool-tag { display:inline-block; font-size:.68rem; letter-spacing:.04em; text-transform:uppercase;
+                background:#8883; padding:.15rem .5rem; border-radius:999px; margin-left:.5rem; vertical-align:middle; }
+    .banner { border-radius: 10px; padding: .8rem 1rem; margin: .5rem 0 1rem; font-weight: 600; }
+    .banner small { display:block; font-weight: 400; opacity: .9; margin-top: .25rem; }
+    button { padding: .5rem 1rem; border-radius: 6px; border: 1px solid #8886; cursor: pointer; font-size: .88rem; background: transparent; }
+    button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .4rem 0; }
+    label.field { display:inline-flex; flex-direction:column; font-size:.78rem; }
+    input[type=number] { width: 4rem; padding: .3rem; border-radius: 6px; border: 1px solid #8886; }
+    table { border-collapse: collapse; width: 100%; font-size: .8rem; margin: .3rem 0; }
+    th, td { border: 1px solid #8883; padding: .35rem .5rem; text-align: left; vertical-align: top; }
+    th { background: #8882; }
+    td.mono, .mono { font-family: ui-monospace, monospace; }
+    .chip { font-size: .68rem; font-weight: 700; padding: .1rem .45rem; border-radius: 999px; color: #fff; white-space: nowrap; }
+    .s-PASS,.s-VERIFIED,.s-pass { background: var(--g); }
+    .s-PARTIAL,.s-PARTIALLY_VERIFIED { background: var(--a); }
+    .s-NOT_VERIFIED,.s-fail { background: var(--r); }
+    .s-NOT_APPLICABLE,.s-unknown { background: var(--m); }
+    .p-live-session { background: var(--g); } .p-artifact { background: var(--b); }
+    .p-structural { background: var(--m); } .p-manual-pending { background: var(--a); } .p-not-available { background: var(--r); }
+    .muted { opacity:.72; font-size:.8rem; }
+    .prov { font-size:.7rem; }
+    code { font-family: ui-monospace, monospace; }
+    .kv { font-size:.82rem; line-height:1.6; }
+    .kv b { font-family: ui-monospace, monospace; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; align-items:start; }
+    @media (max-width:820px){ .grid2 { grid-template-columns:1fr; } }
+    img.svg { max-width:100%; border:1px solid #8884; border-radius:6px; background:#fff; }
+    details { margin:.3rem 0; } summary { cursor:pointer; font-size:.8rem; }
+    pre.j { font-family: ui-monospace, monospace; font-size:.72rem; white-space:pre; background:#0b1020; color:#d7e0ff; border-radius:6px; padding:.6rem; overflow:auto; max-height:300px; }
+    .knee { outline: 2px solid var(--g); }
+  </style>
+</head>
+<body>
+  <h1>Role 4 — SIH Verification Harness <span class="tool-tag">dev / evidence tool</span></h1>
+  <p class="sub">
+    All-in-one honesty-first verifier for the Local Vision engine. Pick <b>one local image</b> (or use the default
+    synthetic dashboard, <code>tests/test-image.png</code>) and run any/all live checks against it — <b>live vision, OCR, screen-state, MediaPipe face,
+    and an ROI plan</b> — all through the <b>real production pipeline</b>. It also loads the on-disk benchmark artifacts
+    (<code>results/verification-manifest.json</code>, built by <code>npm&nbsp;run&nbsp;evidence:collect</code>) and derives every status
+    with the <b>same unit-tested logic</b> the tests lock (<code>verify-core.ts</code>). Live results are kept <b>separate</b>
+    from scored artifacts, and the image never leaves the tab. It <b>never fabricates</b> a measurement and <b>never infers</b>
+    one browser/backend from another — rows are PASS only from a live run in this session or a shown prior artifact, never
+    because a file exists. Serve over http://localhost.
+  </p>
+
+  <div id="statusBanner" class="banner" style="background:#8882;">Loading evidence…</div>
+
+  <!-- Shared input: ONE local image, reused by every live check below. -->
+  <div class="row">
+    <button id="reload">Reload manifest</button>
+    <label class="field">local image (else default synthetic dashboard test-image.png)
+      <input id="image" type="file" accept="image/*" />
+    </label>
+    <button id="clearImage" title="revert to the default synthetic dashboard (tests/test-image.png)">Use default image</button>
+  </div>
+  <div class="row" style="align-items:flex-start;">
+    <canvas id="preview" width="1" height="1"
+            style="max-width:260px;max-height:180px;border:1px solid #8884;border-radius:6px;background:#fff;"></canvas>
+    <div class="kv" style="max-width:520px;">
+      <div id="imageDims" class="mono muted">no image loaded</div>
+      <div class="muted">The image stays <b>local</b>: it is decoded to a canvas in this tab, never uploaded, and its pixels
+        are never written into the report. Pick one image, then run any/all checks against it without reselecting.</div>
+    </div>
+  </div>
+  <div class="row">
+    <label class="field">backend
+      <select id="backend">
+        <option value="auto" selected>auto (WebGPU→WASM)</option>
+        <option value="webgpu">webgpu</option>
+        <option value="wasm">wasm</option>
+      </select>
+    </label>
+    <label class="field">warm iters
+      <input id="warmIters" type="number" min="1" max="30" value="5" />
+    </label>
+    <span class="muted">backend + warm iters apply to “Live vision” and “Live ViT page-type”. Run once as webgpu and once as wasm to fill both matrix cells for this browser.</span>
+  </div>
+  <div class="row">
+    <button id="runAll" class="primary">Run all applicable live checks</button>
+    <button id="stopAll" disabled>Stop</button>
+    <span style="width:.5rem;"></span>
+    <button id="runVision">Live vision</button>
+    <button id="runVit">Live ViT page-type</button>
+    <button id="runOcr">Live OCR</button>
+    <button id="runScreen">Live screen-state</button>
+    <button id="runFace">Live face (MediaPipe)</button>
+    <button id="runRoi">Live ROI plan</button>
+    <span style="width:.5rem;"></span>
+    <button id="download" disabled>Download report (JSON)</button>
+    <button id="saveCells" disabled title="One browser-&lt;browser&gt;-&lt;backend&gt;.json per proven cell, carrying that cell's detector/ViT timings plus this session's face result (detector name + count only, never boxes) and ROI plan. Drop them in benchmarks/results/ so the proof survives a reload.">Save browser cells (JSON)</button>
+  </div>
+  <div id="runStatus" class="muted"></div>
+
+  <div id="sections"></div>
+
+  <h2>Report JSON</h2>
+  <pre class="j" id="reportJson">// runs update this; click "Download Verification Report" to save</pre>
+
+  <h2>Browser cell artifacts</h2>
+  <p class="muted">One file per <b>(browser, backend)</b> cell proven live in this session — the durable form of the browser matrix above. These are the only artifacts that survive closing the tab, so a cell that is not saved here reverts to <b>NOT_VERIFIED</b> on the next load. Save each into <span class="mono">packages/vision/benchmarks/results/</span> and re-run <span class="mono">npm run evidence:collect</span>. Metrics only — no image, no OCR text.</p>
+  <pre class="j" id="cellsJson">// live runs update this</pre>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "@huggingface/transformers": "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0",
+      "tesseract.js": "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/+esm",
+      "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/+esm"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import {
+      createDefaultPipeline,
+      createDefaultPageTypeClassifier,
+      createMediaPipeFaceDetector,
+      VisionPipeline,
+      faceCandidatesFromDetections,
+      DEFAULT_FACE_ROI_SCALE,
+      summarizeScreen,
+      planRegions,
+      toPageTypePrior,
+      PAGE_TYPE_TEXT_BANK,
+      DEFAULT_VIT_MIN_SIMILARITY,
+      DEFAULT_VIT_MIN_CONFIDENCE,
+      DEFAULT_VIT_FUSION_WEIGHT,
+      verify,
+    } from "./dist/vision-browser.js";
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    const chip = (cls, txt) => `<span class="chip ${cls}">${esc(txt)}</span>`;
+    const sChip = (s) => chip("s-" + s, s);
+    const pChip = (p) => `<span class="chip prov p-${p}">${esc(p)}</span>`;
+    const fmt = (n, d=1) => (typeof n === "number" && isFinite(n)) ? n.toFixed(d) : "—";
+
+    // Mutable evidence bundle, re-rendered after each live run.
+    const evidence = {
+      runtime: {
+        browser: verify.detectBrowser(navigator.userAgent),
+        webgpuPresent: false, // probed below
+        secureContext: window.isSecureContext,
+        userAgent: navigator.userAgent,
+      },
+      // The one shared local image every live check runs against (dims/provenance only — never pixels).
+      image: { provided: false, name: null, width: null, height: null, source: "none" },
+      vision: null,
+      // Every distinct live vision run this session (browser+resolved-backend),
+      // so running once as webgpu and once as wasm fills BOTH matrix cells
+      // instead of the later run erasing the earlier one.
+      liveVisionRuns: [],
+      ocr: null,
+      screenState: null,
+      roi: null,
+      face: null,
+      // The live ViT page-type run (the genuine image model) + one entry per
+      // distinct browser+backend, same latest-wins accumulation as vision.
+      pageTypeVit: null,
+      liveVitRuns: [],
+      liveResource: readMemory(),
+      artifacts: undefined,
+      checks: {
+        // The browser cannot run the Node test/typecheck suites; keep honest.
+        unitTests: { status: "unknown", provenance: "manual-pending", detail: "run: npm test" },
+        typecheck: { status: "unknown", provenance: "manual-pending", detail: "run: npm run typecheck" },
+      },
+    };
+    let manifest = null;
+    // Shared decoded input + a one-per-image OCR cache reused by OCR/screen-state/ROI.
+    let inputCanvas = null, ocrCache = null;
+    /**
+     * Head regions derived from the live vision run, for the face crop pass.
+     *
+     * MODULE-SCOPED ON PURPOSE, not a field on `evidence`: `evidence` is what gets
+     * serialized into the downloadable report, and these rectangles say where a
+     * person is on the user's own image. Keeping them out of that object means no
+     * future field-copying change can leak them — the same reason the report
+     * projects face detail to counts instead of spreading it.
+     */
+    let faceCandidateCache = null;
+    let aborted = false; // graceful-stop flag for "Run all"
+
+    function readMemory() {
+      const m = performance.memory;
+      if (!m) return { exposed: false };
+      const MB = (b) => Math.round((b / 1048576) * 10) / 10;
+      return {
+        exposed: true,
+        jsHeapUsedMB: MB(m.usedJSHeapSize),
+        jsHeapTotalMB: MB(m.totalJSHeapSize),
+        jsHeapLimitMB: MB(m.jsHeapSizeLimit),
+      };
+    }
+
+    async function probeWebGPU() {
+      if (!navigator.gpu) return false;
+      try { return !!(await navigator.gpu.requestAdapter()); } catch { return false; }
+    }
+
+    // --- manifest load -----------------------------------------------------
+    async function loadManifest() {
+      $("statusBanner").textContent = "Loading evidence…";
+      try {
+        const res = await fetch("results/verification-manifest.json", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        manifest = await res.json();
+        evidence.artifacts = manifest.artifacts;
+      } catch (err) {
+        manifest = null;
+        evidence.artifacts = undefined;
+        $("runStatus").innerHTML =
+          `<span style="color:var(--a)">No manifest found (${esc(err.message)}). Run <code>npm run evidence:collect</code>. ` +
+          `Artifact-backed rows will show NOT_VERIFIED until then.</span>`;
+      }
+      renderAll();
+    }
+
+    // --- shared local input (ONE image, reused by every live check) --------
+    function decodeToCanvas(url, revoke) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = img.naturalWidth; c.height = img.naturalHeight;
+          c.getContext("2d").drawImage(img, 0, 0);
+          if (revoke) URL.revokeObjectURL(url);
+          resolve(c);
+        };
+        img.onerror = () => reject(new Error("could not load image: " + url));
+        img.src = url;
+      });
+    }
+
+    // The in-repo default input: a SYNTHETIC citizen-services dashboard (fabricated
+    // Aadhaar/PAN/UPI/account values, fabricated portraits) — PII-shaped so it is a
+    // fair workload for a redaction pipeline, PII-free so it is committable. Keep
+    // the name in one place: verify-core.ts's DEFAULT_FIXTURE has to agree with it,
+    // or every saved cell reads as measured on a superseded fixture.
+    const DEFAULT_INPUT = { path: "../tests/test-image.png", name: "test-image.png" };
+
+    // (Re)decode the currently-selected image (or the default synthetic
+    // dashboard), cache it, update evidence.image + the preview. Invalidates
+    // the OCR cache because the pixels changed.
+    async function loadInput() {
+      const file = $("image").files?.[0];
+      const url = file ? URL.createObjectURL(file) : DEFAULT_INPUT.path;
+      const c = await decodeToCanvas(url, !!file);
+      inputCanvas = c;
+      ocrCache = null; // pixels changed → any prior OCR is stale
+      // Same reason, and more sharply: a head region from the PREVIOUS image would
+      // crop a rectangle of this one that no detector ever proposed.
+      faceCandidateCache = null;
+      evidence.image = {
+        provided: !!file,
+        name: file ? file.name : DEFAULT_INPUT.name,
+        width: c.width,
+        height: c.height,
+        source: file ? "user-local" : "default-synthetic",
+      };
+      renderPreview(c);
+      return c;
+    }
+
+    async function ensureInput() {
+      if (!inputCanvas) await loadInput();
+      return inputCanvas;
+    }
+
+    function renderPreview(c) {
+      const pv = $("preview"), ctx = pv.getContext("2d");
+      const scale = Math.min(1, 260 / c.width, 180 / c.height);
+      pv.width = Math.max(1, Math.round(c.width * scale));
+      pv.height = Math.max(1, Math.round(c.height * scale));
+      ctx.clearRect(0, 0, pv.width, pv.height);
+      ctx.drawImage(c, 0, 0, pv.width, pv.height);
+      const label = evidence.image.source === "user-local" ? evidence.image.name : `default: ${DEFAULT_INPUT.name}`;
+      $("imageDims").textContent = `${label} — ${c.width}×${c.height}px (${evidence.image.source})`;
+    }
+
+    // Run the REAL production OCR path once for this image; cache the detections
+    // so live screen-state + live ROI reuse them instead of re-recognizing. Also
+    // fills evidence.ocr (OCR genuinely ran). Recognized text is shown locally
+    // only — verify-core strips it from the downloadable report.
+    async function ensureOcr() {
+      if (ocrCache) return ocrCache;
+      const canvas = await ensureInput();
+      let dispose = async () => {};
+      try {
+        const created = await createDefaultPipeline({ enableVision: false, enableOcr: true });
+        dispose = created.dispose;
+        const t0 = performance.now();
+        const res = await created.pipeline.perceive(canvas, { vision: false, ocr: true, faces: false });
+        const latencyMs = performance.now() - t0;
+        const dets = res.detections ?? [];
+        const summ = verify.summarizeDetections(dets);
+        const spanCount = dets.reduce((s, d) => s + (Array.isArray(d.spans) ? d.spans.length : 0), 0);
+        const wordCount = dets.reduce((s, d) => s + (d.text ? d.text.trim().split(/\s+/).filter(Boolean).length : 0), 0);
+        const sampleText = dets.map(d => d.text).filter(Boolean).join(" ").slice(0, 240) || null;
+        evidence.ocr = {
+          ran: true,
+          detectionCount: summ.total,
+          wordCount, spanCount,
+          confidence: summ.confidence,
+          latencyMs,
+          sampleText, // local display only — stripped from the report by verify-core
+          error: null,
+        };
+        ocrCache = { detections: dets, timings: res.timings, latencyMs };
+        return ocrCache;
+      } finally {
+        try { await dispose(); } catch {}
+      }
+    }
+
+    // --- live OCR (real production path) -----------------------------------
+    async function runOcr() {
+      setBusy(true, "Running live OCR (real production path)…");
+      try {
+        ocrCache = null; evidence.ocr = null; // force a fresh recognition
+        await ensureOcr();
+        setBusy(false, `Live OCR done — ${evidence.ocr.detectionCount} text detection(s), ${evidence.ocr.wordCount} word(s), ${fmt(evidence.ocr.latencyMs)} ms.`);
+      } catch (err) {
+        console.error(err);
+        evidence.ocr = { ran: false, error: err?.message ?? String(err) };
+        setBusy(false, "Live OCR failed: " + (err?.message ?? err), true);
+      } finally { renderAll(); }
+    }
+
+    // --- live screen-state (real summarizeScreen over live OCR) ------------
+    async function runScreenState() {
+      setBusy(true, "Computing live screen-state…");
+      try {
+        const { detections } = await ensureOcr();
+        const ss = summarizeScreen(detections);
+        evidence.screenState = {
+          ran: true,
+          pageType: ss.pageType,
+          pageTypeConfidence: ss.pageTypeConfidence,
+          summary: ss.summary, // structural (built from labels/counts/facts; no recognized text)
+          counts: ss.counts,
+          wordCount: ss.wordCount,
+          headingCount: Array.isArray(ss.headings) ? ss.headings.length : 0, // count only — heading strings are recognized text
+          interactiveCount: Array.isArray(ss.interactiveElements) ? ss.interactiveElements.length : 0,
+          facts: ss.facts,
+          error: null,
+        };
+        setBusy(false, `Live screen-state — pageType "${ss.pageType}" (${fmt(ss.pageTypeConfidence, 2)}). Single-image demo, NOT a metric-1 score.`);
+      } catch (err) {
+        console.error(err);
+        evidence.screenState = { ran: false, error: err?.message ?? String(err) };
+        setBusy(false, "Live screen-state failed: " + (err?.message ?? err), true);
+      } finally { renderAll(); }
+    }
+
+    // --- live ROI plan (real planRegions over live candidate boxes) --------
+    async function runRoi() {
+      setBusy(true, "Planning ROI on live candidate boxes…");
+      try {
+        const canvas = await ensureInput();
+        const { detections } = await ensureOcr();
+        const candidates = detections.map(d => d.bbox).filter(b => Array.isArray(b) && b.length === 4);
+        const t0 = performance.now();
+        const plan = planRegions(candidates, { width: canvas.width, height: canvas.height });
+        const planMs = performance.now() - t0;
+        evidence.roi = {
+          ran: true,
+          enabledInDefaultPerceive: false,
+          candidateCount: candidates.length,
+          framePixels: plan.framePixels,
+          pixelsProcessed: plan.pixelsProcessed,
+          coverage: plan.coverage,
+          savedFraction: 1 - plan.coverage,
+          regionCount: plan.regions.length,
+          fullFrame: plan.fullFrame,
+          planMs,
+          note: "planRegions() over this image's real OCR candidate boxes. Geometry only — not wired into default perceive(), no on-model latency win claimed.",
+          error: null,
+        };
+        const pct = (n) => (n * 100).toFixed(1) + "%";
+        setBusy(false, plan.fullFrame
+          ? `Live ROI — plan collapsed to full frame (${candidates.length} candidate boxes). No pixel saving on this image.`
+          : `Live ROI — ${plan.regions.length} region(s), coverage ${pct(plan.coverage)} → ${pct(1 - plan.coverage)} fewer pixels than full frame (geometry only).`);
+      } catch (err) {
+        console.error(err);
+        evidence.roi = { ran: false, enabledInDefaultPerceive: false, error: err?.message ?? String(err) };
+        setBusy(false, "Live ROI failed: " + (err?.message ?? err), true);
+      } finally { renderAll(); }
+    }
+
+    // --- live vision run ---------------------------------------------------
+    $("runVision").addEventListener("click", runVision);
+    async function runVision() {
+      setBusy(true, "Preparing input…");
+      let dispose = async () => {};
+      try {
+        const canvas = await ensureInput();
+        const warmN = Math.max(1, Math.min(30, +$("warmIters").value || 5));
+        const requested = $("backend").value || "auto";
+
+        setBusy(true, "Loading vision model (first run downloads weights)…");
+        const loadT0 = performance.now();
+        const created = await createDefaultPipeline({
+          enableVision: true, enableOcr: false,
+          engine: { model: "Xenova/detr-resnet-50", device: requested },
+        });
+        dispose = created.dispose;
+        const modelLoadMs = performance.now() - loadT0;
+
+        setBusy(true, "First inference…");
+        const firstT0 = performance.now();
+        let last = await created.pipeline.perceive(canvas, { vision: true, ocr: false, faces: false });
+        const firstInferenceMs = performance.now() - firstT0;
+
+        setBusy(true, `Warm runs (${warmN})…`);
+        const times = [];
+        for (let i = 0; i < warmN; i++) {
+          const s = performance.now();
+          last = await created.pipeline.perceive(canvas, { vision: true, ocr: false, faces: false });
+          times.push(performance.now() - s);
+        }
+        const sorted = [...times].sort((a, b) => a - b);
+        const avg = times.reduce((s, v) => s + v, 0) / times.length;
+        const median = sorted[Math.floor(sorted.length / 2)];
+        const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+        const summ = verify.summarizeDetections(last.detections);
+        const resolved = last.backend ?? created.backend ?? null;
+
+        // Head regions for the face crop pass, derived from THIS run's person
+        // boxes by the shipped helper. Held module-scoped, never on `evidence`.
+        faceCandidateCache = faceCandidatesFromDetections(last.detections, {
+          frame: { width: canvas.width, height: canvas.height },
+        });
+
+        evidence.vision = {
+          ran: true,
+          backend: resolved,
+          backendRequested: requested,
+          dtype: resolved === "webgpu" ? "fp16 (auto)" : "fp32 (auto)",
+          model: "Xenova/detr-resnet-50",
+          modelLoadMs, firstInferenceMs,
+          warm: { averageMs: avg, medianMs: median, p95Ms: p95, count: warmN },
+          detectionCount: summ.total,
+          confidence: summ.confidence,
+          ranAt: new Date().toISOString(),
+          error: null,
+        };
+        // Accumulate this run for the browser matrix (latest-wins per
+        // browser+backend key so re-running a cell refreshes, never duplicates).
+        if (resolved) {
+          const key = `${evidence.runtime.browser}/${resolved}`;
+          evidence.liveVisionRuns = (evidence.liveVisionRuns ?? []).filter(
+            (r) => `${r.browser}/${r.backend}` !== key,
+          );
+          evidence.liveVisionRuns.push({
+            browser: evidence.runtime.browser,
+            backend: resolved,
+            model: evidence.vision.model,
+            medianMs: median,
+            detectionCount: summ.total,
+            ranAt: evidence.vision.ranAt,
+            // Per-run, so switching the image picker between two cells cannot
+            // label the second cell with the first cell's workload.
+            image: evidence.image,
+          });
+        }
+        evidence.liveResource = readMemory();
+        setBusy(false, `Live vision done — requested ${requested}, resolved ${resolved}, warm median ${fmt(median)}ms, ${summ.total} detections.`);
+      } catch (err) {
+        console.error(err);
+        evidence.vision = { ran: false, error: err?.message ?? String(err) };
+        setBusy(false, "Live vision failed: " + (err?.message ?? err), true);
+      } finally {
+        try { await dispose(); } catch {}
+        renderAll();
+      }
+    }
+
+    // --- live ViT page-type run (the genuine image model, metric 1) --------
+    // This is the check that answers "is a real vision model reading the
+    // screen, or is this OCR with extra steps?". It runs the CLIP vision tower
+    // over the pixels, then reports three verdicts side by side: the model's
+    // pre-gate argmax, the post-gate decision, and the same image classified
+    // with OCR text withheld entirely (the canvas/WebGL condition).
+    $("runVit").addEventListener("click", runVit);
+    async function runVit() {
+      setBusy(true, "Loading the ViT vision tower (first run downloads weights)…");
+      const requested = $("backend").value || "auto";
+      let classifier = null;
+      try {
+        const canvas = await ensureInput();
+        const warmN = Math.max(1, Math.min(30, +$("warmIters").value || 5));
+        const frame = { width: canvas.width, height: canvas.height };
+
+        const loadT0 = performance.now();
+        classifier = await createDefaultPageTypeClassifier(
+          requested === "auto" ? {} : { device: requested },
+        );
+        const modelLoadMs = performance.now() - loadT0;
+
+        setBusy(true, "First classification…");
+        const firstT0 = performance.now();
+        let cls = await classifier.classify(canvas);
+        const firstInferenceMs = performance.now() - firstT0;
+
+        setBusy(true, `Warm classifications (${warmN})…`);
+        const times = [];
+        for (let i = 0; i < warmN; i++) {
+          const s = performance.now();
+          cls = await classifier.classify(canvas);
+          times.push(performance.now() - s);
+        }
+        const sorted = [...times].sort((a, b) => a - b);
+        const avg = times.reduce((s, v) => s + v, 0) / times.length;
+        const median = sorted[Math.floor(sorted.length / 2)];
+        const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+
+        // Route through the REAL gate rather than reading cls.scores directly —
+        // an eval harness that skipped this is exactly the bug that once made a
+        // sparse page report as "table".
+        const prior = toPageTypePrior(cls, { model: cls.model, weight: DEFAULT_VIT_FUSION_WEIGHT });
+        const abstained = Object.keys(prior.scores).length === 0;
+        const topSimilarity = cls.similarities?.[cls.pageType] ?? null;
+
+        // Heuristic-only and fused verdicts on this image, when OCR has already
+        // run. Never force OCR here: this check must be usable on its own.
+        const dets = ocrCache?.detections ?? null;
+        const heuristicPageType = dets ? summarizeScreen(dets, { frame }).pageType : null;
+        const fused = dets ? summarizeScreen(dets, { frame, vitPrior: prior }) : null;
+        // OCR-blind: no detections at all, so the only signal is the image.
+        const blind = summarizeScreen([], { frame, vitPrior: prior });
+
+        evidence.pageTypeVit = {
+          ran: true,
+          model: classifier.model,
+          backend: classifier.backend,
+          backendRequested: requested,
+          dtype: classifier.dtype,
+          modelLoadMs, firstInferenceMs,
+          warm: { averageMs: avg, medianMs: median, p95Ms: p95, count: warmN },
+          pageType: abstained ? null : cls.pageType,
+          rawPageType: cls.pageType,
+          confidence: cls.confidence,
+          topSimilarity,
+          abstained,
+          minSimilarity: DEFAULT_VIT_MIN_SIMILARITY,
+          fusionWeight: DEFAULT_VIT_FUSION_WEIGHT,
+          heuristicPageType,
+          fusedPageType: fused ? fused.pageType : null,
+          fusedSource: fused ? fused.pageTypeSource : undefined,
+          ocrBlindPageType: blind.pageType === "unknown" ? null : blind.pageType,
+          textBank: {
+            model: PAGE_TYPE_TEXT_BANK.model,
+            prompts: PAGE_TYPE_TEXT_BANK.embeddings.length,
+            dim: PAGE_TYPE_TEXT_BANK.dim,
+          },
+          ranAt: new Date().toISOString(),
+          error: null,
+        };
+        // Accumulate for the browser matrix (latest-wins per browser+backend).
+        const resolved = classifier.backend;
+        if (resolved) {
+          const key = `${evidence.runtime.browser}/${resolved}`;
+          evidence.liveVitRuns = (evidence.liveVitRuns ?? []).filter(
+            (r) => `${r.browser}/${r.backend}` !== key,
+          );
+          evidence.liveVitRuns.push({
+            browser: evidence.runtime.browser,
+            backend: resolved,
+            model: classifier.model,
+            dtype: classifier.dtype,
+            medianMs: median,
+            pageType: abstained ? null : cls.pageType,
+            ranAt: evidence.pageTypeVit.ranAt,
+            image: evidence.image,
+          });
+        }
+        evidence.liveResource = readMemory();
+        setBusy(false, `Live ViT done — requested ${requested}, resolved ${resolved} (${classifier.dtype}), warm median ${fmt(median)}ms, verdict ${
+          abstained ? "abstained (below the similarity floor)" : `"${cls.pageType}"`
+        }.`);
+      } catch (err) {
+        console.error(err);
+        evidence.pageTypeVit = { ran: false, backendRequested: requested, error: err?.message ?? String(err) };
+        setBusy(false, "Live ViT failed: " + (err?.message ?? err), true);
+      } finally {
+        try { await classifier?.dispose?.(); } catch {}
+        renderAll();
+      }
+    }
+
+    // --- live face run -----------------------------------------------------
+    // Two passes over two framings of the SAME pixels, through the shipped
+    // VisionPipeline rather than a re-implementation, so what this page verifies
+    // is the code Role 5 will call. Pass 1 is the full frame; pass 2 crops the head
+    // regions the live vision run proposed, because a head that is a few percent of
+    // a 1920x1080 frame is single-digit pixels once that frame is resized to
+    // BlazeFace's ~128x128 input, and is simply not there to be found. `recovered`
+    // is what separates "no face on this screen" from "a face too small for this
+    // framing" — with a number, not a caveat.
+    $("runFace").addEventListener("click", runFace);
+
+    /**
+     * The browser half of RegionCropper: crop `region` out of the input canvas,
+     * rendered at `scale` (1 = crop only, which is the default and the mechanism).
+     * Injected because src/ must stay free of DOM APIs.
+     */
+    function cropRegion(input, region, _index, scale) {
+      const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
+      const [x, y, w, h] = region;
+      const out = document.createElement("canvas");
+      out.width = Math.max(1, Math.round(w * s));
+      out.height = Math.max(1, Math.round(h * s));
+      out.getContext("2d").drawImage(input, x, y, w, h, 0, 0, out.width, out.height);
+      return out;
+    }
+
+    async function runFace() {
+      setBusy(true, "Loading MediaPipe BlazeFace…");
+      evidence.face = { attempted: true, available: false, detector: "MediaPipe BlazeFace (short-range)", error: null, roi: null };
+      let close = null;
+      try {
+        const canvas = await ensureInput();
+        const mp = await createMediaPipeFaceDetector();
+        close = mp.close;
+        const frame = { width: canvas.width, height: canvas.height };
+        const candidates = faceCandidateCache ?? [];
+        const pipeline = new VisionPipeline({ faceDetector: mp.detector });
+
+        setBusy(true, candidates.length
+          ? `Detecting faces — full frame, then ${candidates.length} cropped region(s)…`
+          : "Detecting faces (full frame; run live vision first to enable the crop pass)…");
+        const res = await pipeline.perceive(canvas, {
+          frame,
+          faces: true, vision: false, ocr: false, pageType: false,
+          ...(candidates.length
+            ? { faceROI: { candidates, cropper: cropRegion } }
+            : {}),
+        });
+
+        const faces = res.detections.filter((d) => d.type === "face");
+        const failure = (res.stageFailures ?? []).find((f) => f.stage === "face");
+        const recovered = res.faceRoiRecovered;
+        // The plan is published only when crops were actually attempted, so its
+        // absence together with a reason is itself the honest report.
+        const plan = res.faceRoiPlan;
+        const roi = candidates.length
+          ? {
+              attempted: true,
+              candidateCount: candidates.length,
+              regionCount: plan?.regions?.length,
+              scale: res.faceRoiScale,
+              pixelsProcessed: plan?.pixelsProcessed,
+              framePixels: plan?.framePixels ?? frame.width * frame.height,
+              // Derived, not re-counted: recovered is merged - full by definition,
+              // so the full-frame figure follows from the two the pipeline reports.
+              fullFrameCount: typeof recovered === "number" ? faces.length - recovered : undefined,
+              mergedCount: faces.length,
+              recovered,
+              ms: res.timings?.faceMs,
+              skippedReason: res.faceRoiSkippedReason ?? null,
+              error: failure ? failure.message : null,
+            }
+          : null;
+
+        evidence.face = {
+          attempted: true,
+          // A stage failure means this frame has no face answer at all; saying
+          // "available" of it would report a gap as a measurement.
+          available: !failure,
+          detector: "MediaPipe BlazeFace (short-range)",
+          count: faces.length,
+          // Screen-pixel [x,y,w,h] + confidence, for the local overlay ONLY.
+          // buildVerificationReport projects this object to counts; see its
+          // faceDetection.detail. Never written to a file.
+          boxes: faces.map((d) => ({ bbox: d.bbox, confidence: d.confidence })),
+          roi,
+          error: failure ? failure.message : null,
+        };
+        evidence.liveResource = readMemory();
+
+        const roiMsg = !roi
+          ? " (no crop pass — no vision candidates yet)"
+          : roi.skippedReason
+            ? ` (crop pass skipped: ${roi.skippedReason})`
+            : recovered
+              ? ` — the cropped pass RECOVERED ${recovered} the full frame missed`
+              : " — the cropped pass found nothing further";
+        if (failure) setBusy(false, "Face stage failed: " + failure.message, true);
+        else setBusy(false, `Live MediaPipe ran — ${faces.length} face box(es)${roiMsg}.`);
+      } catch (err) {
+        console.error(err);
+        evidence.face = { attempted: true, available: false, detector: "MediaPipe BlazeFace (short-range)", roi: null, error: err?.message ?? String(err) };
+        setBusy(false, "Face detector failed: " + (err?.message ?? err), true);
+      } finally {
+        try { close && close(); } catch {}
+        renderAll();
+      }
+    }
+
+    // --- run all applicable live checks (sequential, browser-safe, stoppable) ---
+    $("runAll").addEventListener("click", runAll);
+    $("stopAll").addEventListener("click", () => {
+      aborted = true;
+      $("runStatus").innerHTML = esc("Stopping after the current check…");
+    });
+    async function runAll() {
+      aborted = false;
+      $("stopAll").disabled = false;
+      // Order: vision (heaviest model) → ViT page-type → OCR → screen-state +
+      // ROI (reuse OCR) → face. The ViT runs before OCR so its "OCR-blind" row
+      // is honest: at that point no OCR result exists to lean on. Face is last for
+      // a second reason now — its crop pass consumes the head regions derived from
+      // the vision run, so running it first would leave the pass with no candidates.
+      const steps = [
+        ["Live vision", runVision],
+        ["Live ViT page-type", runVit],
+        ["Live OCR", runOcr],
+        ["Live screen-state", runScreenState],
+        ["Live ROI plan", runRoi],
+        ["Live face (MediaPipe)", runFace],
+      ];
+      try {
+        await ensureInput();
+        let done = 0;
+        for (const [name, fn] of steps) {
+          if (aborted) break;
+          $("runStatus").innerHTML = esc(`Run all — step ${done + 1}/${steps.length}: ${name}…`);
+          // Per-check isolation: a failure records its own error and never aborts the rest.
+          try { await fn(); } catch (e) { console.error(name, e); }
+          done++;
+        }
+        setBusy(false, aborted
+          ? `Stopped after ${done}/${steps.length} check(s). Remaining checks were NOT run and are NOT marked PASS.`
+          : "Run all complete — only checks that actually ran are marked live-session. See sections + report below.");
+      } finally {
+        $("stopAll").disabled = true;
+        renderAll();
+      }
+    }
+
+    // Disable every live-run button while a check is in flight (Stop stays live).
+    const LIVE_BTNS = ["runAll", "runVision", "runVit", "runOcr", "runScreen", "runFace", "runRoi"];
+    function setBusy(busy, msg, isErr) {
+      LIVE_BTNS.forEach(id => { const b = $(id); if (b) b.disabled = busy; });
+      if (msg) $("runStatus").innerHTML = isErr ? `<span style="color:var(--r)">${esc(msg)}</span>` : esc(msg);
+    }
+
+    // --- per-check + input listeners --------------------------------------
+    $("runOcr").addEventListener("click", runOcr);
+    $("runScreen").addEventListener("click", runScreenState);
+    $("runRoi").addEventListener("click", runRoi);
+    $("image").addEventListener("change", async () => {
+      inputCanvas = null; ocrCache = null;
+      // Face joins the list: a count from the previous image is not evidence about
+      // this one, and R4 reading it as live-session would be exactly the kind of
+      // stale PASS this page exists to prevent.
+      evidence.ocr = evidence.screenState = evidence.roi = evidence.face = null; // dependent live results are stale
+      try { await loadInput(); setBusy(false, "Image loaded — run any check against it."); }
+      catch (e) { setBusy(false, "Could not load image: " + (e?.message ?? e), true); }
+      renderAll();
+    });
+    $("clearImage").addEventListener("click", async () => {
+      $("image").value = "";
+      inputCanvas = null; ocrCache = null;
+      evidence.ocr = evidence.screenState = evidence.roi = evidence.face = null;
+      try { await loadInput(); setBusy(false, "Reverted to the default synthetic dashboard."); }
+      catch (e) { setBusy(false, String(e?.message ?? e), true); }
+      renderAll();
+    });
+
+    // --- rendering ---------------------------------------------------------
+    function renderAll() {
+      const matrix = verify.buildRequirementMatrix(evidence);
+      const finalStatus = verify.computeFinalStatus(matrix);
+      const bm = verify.deriveBrowserMatrix(evidence);
+
+      // top banner
+      const bg = finalStatus === "VERIFIED" ? "var(--g)" : finalStatus === "PARTIALLY_VERIFIED" ? "var(--a)" : "var(--r)";
+      const passN = matrix.filter(r => r.status === "PASS").length;
+      $("statusBanner").style.background = bg;
+      $("statusBanner").style.color = "#fff";
+      $("statusBanner").innerHTML =
+        `ROLE 4 STATUS: ${finalStatus.replace(/_/g," ")} ` +
+        `<small>${passN}/${matrix.length} requirements PASS · ${bm.filter(c=>c.status==="PASS").length}/4 browser cells proven · ` +
+        `runtime ${esc(evidence.runtime.browser)}${evidence.runtime.webgpuPresent ? " (WebGPU adapter present)" : ""}. ` +
+        `Conservative roll-up: VERIFIED requires every applicable requirement PASS.</small>`;
+
+      const S = [];
+      S.push(sectionA());
+      S.push(sectionB());
+      S.push(sectionC());
+      S.push(sectionC2());
+      S.push(sectionD());
+      S.push(sectionE());
+      S.push(sectionF());
+      S.push(sectionG(bm));
+      S.push(sectionH());
+      S.push(sectionI());
+      S.push(sectionJ(matrix, finalStatus));
+      $("sections").innerHTML = S.join("\n");
+
+      // report json preview
+      const report = verify.buildVerificationReport(evidence, new Date().toISOString());
+      $("reportJson").textContent = JSON.stringify(report, null, 2);
+      $("download").disabled = false;
+      const cellFiles = buildCellArtifacts();
+      $("cellsJson").textContent = cellFiles.length
+        ? cellFiles.map((f) => `// ${f.file}\n${JSON.stringify(f.data, null, 2)}`).join("\n\n")
+        : "// no live browser run yet — these appear once a live check resolves a webgpu/wasm backend";
+      $("saveCells").disabled = cellFiles.length === 0;
+    }
+
+    const artOf = (k) => evidence.artifacts?.[k];
+    const artData = (k) => { const r = artOf(k); return (r && r.exists && r.data) ? r.data : null; };
+    const artMeta = (k) => { const r = artOf(k); return r ? `${r.path}${r.mtimeMs ? " · mtime " + new Date(r.mtimeMs).toISOString().slice(0,10) : ""}` : "not collected"; };
+
+    function sectionA() {
+      const v = evidence.vision;
+      const nb = artData("nodeBench");
+      let live;
+      if (v?.ran) {
+        live = `<table>
+          <tr><th>metric</th><th>value</th><th>provenance</th></tr>
+          <tr><td>browser / backend</td><td class="mono">${esc(evidence.runtime.browser)} / ${esc(v.backend ?? "?")}</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>dtype</td><td class="mono">${esc(v.dtype)}</td><td>${pChip("structural")} auto policy</td></tr>
+          <tr><td>model</td><td class="mono">${esc(v.model)}</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>model load (incl. first-run download)</td><td class="mono">${fmt(v.modelLoadMs)} ms</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>first inference</td><td class="mono">${fmt(v.firstInferenceMs)} ms</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>warm avg / median / p95 (n=${v.warm.count})</td><td class="mono">${fmt(v.warm.averageMs)} / ${fmt(v.warm.medianMs)} / ${fmt(v.warm.p95Ms)} ms</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>vision-only detections</td><td class="mono">${v.detectionCount}</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>confidence mean/min/max</td><td class="mono">${v.confidence ? `${v.confidence.mean} / ${v.confidence.min} / ${v.confidence.max}` : "—"}</td><td>${pChip("live-session")}</td></tr>
+        </table>`;
+      } else {
+        live = `<p class="muted">No live in-browser vision run yet${v?.error ? ` (last error: ${esc(v.error)})` : ""}. Click “Run live in-browser vision”. This is the only way R1/R9 become PASS.</p>`;
+      }
+      const node = nb
+        ? `<p class="kv">Node CPU baseline ${pChip("artifact")} <span class="muted">${esc(artMeta("nodeBench"))}</span>:
+             model <b>${esc(nb.model)}</b>, backend <b>${esc(nb.backend ?? "cpu")}</b>,
+             warm median <b>${fmt(nb.warm?.medianMs)}</b> ms, modelSize <b>${nb.modelSizeMB ?? "?"}</b> MB.</p>`
+        : `<p class="muted">No Node bench artifact (run <code>npm run bench:node</code>).</p>`;
+      return sec("A. Local vision engine", live + node);
+    }
+
+    function sectionB() {
+      // LIVE OCR (this session) — kept distinct from the OCR EVALUATION ARTIFACT.
+      const o = evidence.ocr;
+      let live;
+      if (o?.ran) {
+        live = `<p class="kv">${pChip("live-session")} <b>LIVE OCR</b> (real tesseract.js production path, this image) —
+          <b>${o.detectionCount}</b> text detection(s), <b>${o.wordCount}</b> word(s), <b>${o.spanCount}</b> span(s),
+          confidence ${o.confidence ? `mean <b>${o.confidence.mean}</b> (min ${o.confidence.min}, max ${o.confidence.max})` : "—"},
+          latency <b>${fmt(o.latencyMs)}</b> ms.</p>
+          ${o.sampleText ? `<details><summary>recognized text sample (local display only — never stored, never uploaded, stripped from report)</summary><p class="mono muted" style="white-space:pre-wrap;">${esc(o.sampleText)}${o.sampleText.length >= 240 ? " …" : ""}</p></details>` : ""}`;
+      } else if (o && o.error) {
+        live = `<p style="color:var(--r)">${pChip("not-available")} LIVE OCR failed: <code>${esc(o.error)}</code>.</p>`;
+      } else {
+        live = `<p class="muted">${pChip("manual-pending")} LIVE OCR not run this session — click “Live OCR” to run the real path on your local image.</p>`;
+      }
+      // ARTIFACT (word-level P/R vs synthetic ground truth).
+      const a = artData("ocrEval");
+      const art = a
+        ? `<p class="kv">${pChip("artifact")} <b>OCR EVALUATION ARTIFACT</b> <span class="muted">${esc(artMeta("ocrEval"))}</span> —
+            precision <b>${a.overall.precision}</b>, recall <b>${a.overall.recall}</b>, F1 <b>${a.overall.f1}</b>${a.meanCER != null ? `, mean CER <b>${a.meanCER}</b>` : ""}.
+            <br/><span class="muted">Word-level P/R vs the synthetic corpus ground truth — a scored artifact, distinct from the live run above. No recognized text stored.</span></p>`
+        : `<p class="muted">No OCR eval artifact ${pChip("not-available")} (run <code>npm run ocr:eval</code>).</p>`;
+      return sec("B. OCR (text recognition)", live + art);
+    }
+
+    function sectionC() {
+      // LIVE screen-state (this image) — explicitly NOT a metric-1 score.
+      const s = evidence.screenState;
+      let live;
+      if (s?.ran) {
+        const f = s.facts || {};
+        const yn = (v) => v ? "✓" : "✗";
+        live = `<p class="kv">${pChip("live-session")} <b>LIVE screen-state</b> over this image's OCR detections —
+          pageType <b>${esc(s.pageType ?? "?")}</b> (conf ${fmt(s.pageTypeConfidence, 2)}),
+          counts total <b>${s.counts?.total ?? "—"}</b> / text ${s.counts?.text ?? "—"} / face ${s.counts?.face ?? "—"} / ui ${s.counts?.ui ?? "—"},
+          words <b>${s.wordCount ?? "—"}</b>, headings <b>${s.headingCount ?? "—"}</b>, interactive <b>${s.interactiveCount ?? "—"}</b>.
+          <br/>facts: textInput ${yn(f.hasTextInput)}, password ${yn(f.hasPasswordField)}, submit ${yn(f.hasSubmitAction)}, faces ${yn(f.hasFaces)}, tabular ${yn(f.hasTabularData)}.
+          ${s.summary ? `<br/><span class="muted">structural summary: ${esc(s.summary)}</span>` : ""}</p>
+          <p style="color:var(--a);font-size:.8rem;font-weight:600;">⚠ Single-image demonstration — NOT a metric-1 score. The scored metric-1 number is the artifact below (development corpus).</p>`;
+      } else if (s && s.error) {
+        live = `<p style="color:var(--r)">${pChip("not-available")} LIVE screen-state failed: <code>${esc(s.error)}</code>.</p>`;
+      } else {
+        live = `<p class="muted">${pChip("manual-pending")} LIVE screen-state not run this session — click “Live screen-state” (runs OCR if needed, then the real summarizeScreen()).</p>`;
+      }
+      // ARTIFACT — metric 1 (scored on the development corpus).
+      const c = artData("contextEval");
+      let art;
+      if (!c) {
+        art = `<p class="muted">No context-eval artifact ${pChip("not-available")} (run <code>npm run context:eval</code>).</p>`;
+      } else {
+        const perPage = Array.isArray(c.perPage) && c.perPage.length
+          ? `<details><summary>per-page scores (${c.perPage.length})</summary><table><tr><th>page</th><th>score</th></tr>${
+              c.perPage.map(p => `<tr><td class="mono">${esc(p.id ?? p.image ?? "?")}</td><td class="mono">${p.score ?? "—"}</td></tr>`).join("")
+            }</table></details>` : "";
+        art = `<p class="kv">${pChip("artifact")} <b>METRIC 1 (scored)</b> <span class="muted">${esc(artMeta("contextEval"))}</span> —
+            composite <b>${c.metric1Score}</b> over <b>${c.pages}</b> pages
+            (page-type acc <b>${c.pageTypeAccuracy}</b>, fact acc <b>${c.meanFactAccuracy}</b>,
+            interactive recall <b>${c.meanInteractiveRecall}</b>, key-text recall <b>${c.meanKeyTextRecall}</b>).</p>
+          <p style="color:var(--a);font-size:.8rem;font-weight:600;">⚠ DEVELOPMENT corpus (co-authored), NOT a held-out set — never reported as held-out accuracy.</p>
+          ${perPage}`;
+      }
+      return sec("C. Screen-state understanding — metric 1", live + art);
+    }
+
+    /**
+     * C2. The ViT page-type classifier — a real transformer image encoder, run
+     * on the client. Inserted as "C2" rather than renumbering D–J because the
+     * section letters are referenced by name from verify-core.ts comments.
+     */
+    function sectionC2() {
+      const v = evidence.pageTypeVit;
+      let live;
+      if (v?.ran) {
+        const gate = v.abstained
+          ? `<span style="color:var(--a)">abstained</span> — topSimilarity ${fmt(v.topSimilarity, 3)} &lt; floor ${v.minSimilarity}`
+          : `accepted — topSimilarity ${fmt(v.topSimilarity, 3)} ≥ floor ${v.minSimilarity}`;
+        live = `<table>
+          <tr><th>metric</th><th>value</th><th>provenance</th></tr>
+          <tr><td>browser / backend requested → resolved</td><td class="mono">${esc(evidence.runtime.browser)} / ${esc(v.backendRequested ?? "auto")} → ${esc(v.backend ?? "?")}</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>model / dtype</td><td class="mono">${esc(v.model ?? "?")} ${esc(v.dtype ?? "")}</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>vision tower load (incl. first-run download)</td><td class="mono">${fmt(v.modelLoadMs)} ms</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>first classification</td><td class="mono">${fmt(v.firstInferenceMs)} ms</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>warm avg / median / p95 (n=${v.warm?.count ?? "?"})</td><td class="mono">${fmt(v.warm?.averageMs)} / ${fmt(v.warm?.medianMs)} / ${fmt(v.warm?.p95Ms)} ms</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>pre-gate argmax <span class="muted">(diagnostic only)</span></td><td class="mono">${esc(v.rawPageType ?? "—")} · conf ${fmt(v.confidence, 3)}</td><td>${pChip("live-session")}</td></tr>
+          <tr><td>abstain gate</td><td class="mono">${gate}</td><td>${pChip("live-session")}</td></tr>
+          <tr><td><b>post-gate decision</b></td><td class="mono"><b>${esc(v.pageType ?? "null (abstained)")}</b></td><td>${pChip("live-session")}</td></tr>
+          <tr><td>OCR heuristic alone, this image</td><td class="mono">${esc(v.heuristicPageType ?? "not measured — run “Live OCR” first")}</td><td>${pChip(v.heuristicPageType ? "live-session" : "manual-pending")}</td></tr>
+          <tr><td>fused (prior w=${v.fusionWeight} + heuristic)</td><td class="mono">${esc(v.fusedPageType ?? "—")}${v.fusedSource ? ` <span class="muted">(${esc(v.fusedSource)})</span>` : ""}</td><td>${pChip(v.fusedPageType ? "live-session" : "manual-pending")}</td></tr>
+          <tr><td><b>OCR-blind — pixels only, text withheld</b></td><td class="mono"><b>${esc(v.ocrBlindPageType ?? "unknown")}</b></td><td>${pChip("live-session")}</td></tr>
+          <tr><td>prompt bank loaded</td><td class="mono">${esc(v.textBank?.model ?? "?")} · ${v.textBank?.prompts ?? "?"} prompts · dim ${v.textBank?.dim ?? "?"}</td><td>${pChip("live-session")}</td></tr>
+        </table>
+        <p class="muted">The <b>OCR-blind</b> row is the load-bearing one: that page type comes from the image encoder with <b>no text pipeline underneath it</b>, which is what separates a vision model from OCR with extra steps. It is also the canvas/WebGL condition, where OCR has nothing to read. Prompt embeddings were pre-computed offline, so the CLIP <b>text tower is never downloaded or run on the client</b> — only the vision tower ships.</p>
+        <p style="color:var(--a);font-size:.8rem;font-weight:600;">⚠ Single-image demonstration — NOT a metric-1 score, and one image proves nothing about accuracy. The corpus numbers are the two artifacts below.</p>`;
+      } else if (v && v.error) {
+        live = `<p style="color:var(--r)">${pChip("not-available")} LIVE ViT failed (requested <code>${esc(v.backendRequested ?? "auto")}</code>): <code>${esc(v.error)}</code>. R13 stays PARTIAL — the artifact below is Node-only and never counts as in-browser evidence.</p>`;
+      } else {
+        live = `<p class="muted">${pChip("manual-pending")} LIVE ViT not run this session — click “Live ViT page-type”. This is the check that proves a genuine transformer image encoder executes <em>in this browser</em>; every number in the artifacts below came from Node.</p>`;
+      }
+      // ARTIFACT 1 — dev-corpus ablation: heuristic vs ViT vs fused, plus the
+      // OCR-blind rows that are the whole argument for shipping an image model.
+      const a = artData("vitEval");
+      let abl;
+      if (!a) {
+        abl = `<p class="muted">No ViT ablation artifact ${pChip("not-available")} (run <code>npm run vit:eval</code>).</p>`;
+      } else {
+        const acc = a.pageTypeAccuracy ?? {};
+        const c = a.conditions ?? {};
+        const row = (label, cond) => `<tr><td>${label}</td><td class="mono">${cond?.pageTypeAccuracy ?? "—"}</td><td class="mono">${cond?.metric1Score ?? "—"}</td></tr>`;
+        abl = `<p class="kv">${pChip("artifact")} <b>ABLATION (development corpus, ${a.pageCount ?? "?"} pages)</b>
+            <span class="muted">${esc(artMeta("vitEval"))}</span> — ${esc(a.model ?? "?")} ${esc(a.dtype ?? "")} on <code>${esc(a.backend ?? "?")}</code>,
+            ${esc(a.runtime ?? "?")}, tower load ${a.modelLoadMs ?? "—"} ms, median ${a.latency?.perImageMedianMs ?? "—"} ms/image.</p>
+          <table><tr><th>condition</th><th>page-type acc</th><th>metric 1</th></tr>
+            ${row("OCR heuristic only", c.heuristic)}${row("ViT prior only", c.vit)}${row(`fused (w=${a.config?.fusionWeight ?? "?"})`, c.fused)}
+          </table>
+          <p class="kv" style="margin-top:.5rem"><b>OCR withheld</b> (the canvas/WebGL condition) — heuristic <b style="color:var(--r)">${acc.ocrBlindHeuristic ?? "—"}</b>
+            vs ViT <b style="color:var(--g)">${acc.ocrBlindVit ?? "—"}</b> page-type accuracy. With no text to read the lexicon scores zero and the image model is unchanged.</p>
+          <p style="color:var(--a);font-size:.8rem;font-weight:600;">⚠ DEVELOPMENT corpus (self-authored, self-labelled) and <b>${esc(a.runtime ?? "Node")}</b> — not held-out, not in-browser. All three conditions tie here because the corpus is easy; the ablation's value is the OCR-blind row and the generalization run below.</p>
+          ${Array.isArray(a.caveats) && a.caveats.length ? `<details><summary>caveats recorded by the harness (${a.caveats.length})</summary><ul>${a.caveats.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}`;
+      }
+      // ARTIFACT 2 — generalization. Provenance is rendered verbatim: an
+      // adversarial-synthetic corpus is still authored by this team.
+      const g = artData("stressEval");
+      const h = artData("holdoutEval");
+      let gen;
+      if (!g && !h) {
+        gen = `<p class="muted">No generalization artifact ${pChip("not-available")} (run <code>npm run stress:eval</code>).</p>`;
+      } else {
+        const src = h ?? g;
+        const acc = src.pageTypeAccuracy ?? {};
+        const sweep = Array.isArray(src.weightSweep) && src.weightSweep.length
+          ? `<details><summary>fusion-weight sweep (${src.weightSweep.length} points) — the argument that w is not fitted</summary><table><tr><th>weight</th><th>page-type acc</th><th>metric 1</th></tr>${
+              src.weightSweep.map(p => `<tr><td class="mono">${p.weight}</td><td class="mono">${p.pageTypeAccuracy ?? "—"}</td><td class="mono">${p.metric1Score ?? "—"}</td></tr>`).join("")
+            }</table></details>` : "";
+        gen = `<p class="kv">${pChip("artifact")} <b>GENERALIZATION — provenance <code>${esc(src.provenance ?? "unknown")}</code></b>
+            <span class="muted">${esc(artMeta(h ? "holdoutEval" : "stressEval"))}</span> — ${src.pageCount ?? "?"} pages, ${esc(src.runtime ?? "?")}.
+            Page-type accuracy: heuristic <b style="color:var(--r)">${acc.heuristic ?? "—"}</b> · ViT pre-gate ${acc.vitRaw ?? "—"} ·
+            ViT gated <b style="color:var(--g)">${acc.vit ?? "—"}</b> · fused <b style="color:var(--g)">${acc.fused ?? "—"}</b>.
+            Metric 1: heuristic ${src.conditions?.heuristic?.metric1Score ?? "—"} → fused <b>${src.conditions?.fused?.metric1Score ?? "—"}</b>.
+            Abstain gate fired on <b>${src.abstainedCount ?? 0}</b>/${src.pageCount ?? "?"} page(s).</p>
+          ${src.provenanceNote ? `<p class="muted">${esc(src.provenanceNote)}</p>` : ""}
+          ${h ? "" : `<p style="color:var(--a);font-size:.8rem;font-weight:600;">⚠ These pages were authored by this team to defeat our own lexicons, so they measure robustness to unseen wording and layout — <b>NOT real-world distribution</b>. R15 stays PARTIAL until third-party-captured pages exist (<code>bench/holdout/</code>, <code>results/holdout-eval.json</code>: ${pChip("not-available")}).</p>`}
+          ${sweep}`;
+      }
+      return sec("C2. ViT page-type classifier — the local vision model", live + abl + gen);
+    }
+
+    function sectionD() {
+      const f = evidence.face;
+      if (!f || !f.attempted) {
+        return sec("D. Face detection (candidate boxes for Role 5)",
+          `<p class="muted">Live MediaPipe BlazeFace not run this session. Click “Run live face detector”.</p>
+           <p class="muted">Node has a <b>person-proxy</b> reference detector for offline tests — it is <b>not</b> BlazeFace and is never reported as such. Only a live in-browser MediaPipe run marks R4 PASS.</p>`);
+      }
+      // The crop pass, rendered as the arithmetic behind the count rather than as a
+      // caveat about it. This is what turns a 0 from an ambiguity into a finding.
+      const r = f.roi;
+      const pxNote = r && r.pixelsProcessed != null && r.framePixels
+        ? `${r.pixelsProcessed.toLocaleString()} of ${r.framePixels.toLocaleString()} px (${(100 * r.pixelsProcessed / r.framePixels).toFixed(2)}% of one full-frame pass) at scale ${r.scale ?? DEFAULT_FACE_ROI_SCALE}`
+        : null;
+      let roiBlock;
+      if (!r || !r.attempted) {
+        roiBlock = `<p class="muted"><b>No cropped second pass in this run.</b> It needs head regions from the object detector — run <b>live vision</b> first, then re-run this. Without it a <code>0</code> below cannot be separated from “a face too small for a ~128×128 input”.</p>`;
+      } else if (r.skippedReason || r.error) {
+        roiBlock = `<p style="color:var(--a)">⚠ <b>The cropped second pass did not run</b> (${esc(r.error ? `error: ${r.error}` : `skipped: ${r.skippedReason}`)}), so the count below is a full-frame count only — <b>not</b> evidence that no face is present.</p>`;
+      } else if (r.recovered) {
+        roiBlock = `<p class="kv" style="color:var(--g)">${pChip("live-session")} <b>The cropped second pass RECOVERED ${r.recovered} face(s) the full-frame pass missed</b> — ${r.fullFrameCount ?? 0} → ${r.mergedCount ?? 0} across ${r.regionCount ?? 0} crop(s) of ${r.candidateCount ?? 0} candidate region(s), ${esc(pxNote ?? "")}, in ${fmt(r.ms)} ms. The scale-induced miss, measured and closed on this machine.</p>`;
+      } else {
+        roiBlock = `<p class="kv">${pChip("live-session")} A cropped second pass over <b>${r.candidateCount ?? 0}</b> candidate region(s) (${r.regionCount ?? 0} crop(s), ${esc(pxNote ?? "")}, ${fmt(r.ms)} ms) recovered <b>nothing further</b> — so the count below is not a framing artifact.</p>`;
+      }
+      if (f.available) {
+        const boxes = (f.boxes ?? []).slice(0, 10)
+          .map((b, i) => `<tr><td>${i}</td><td class="mono">${Array.isArray(b.bbox) ? b.bbox.map(n=>Math.round(n)).join(", ") : "—"}</td><td class="mono">${fmt(b.confidence,2)}</td></tr>`).join("");
+        const zeroNote = r?.attempted && !r.skippedReason && !r.error
+          ? `0 face candidates on this image, <b>on both framings</b> — the full frame and ${r.regionCount ?? 0} crop(s) of the regions the detector proposed. The detector loaded and executed client-side, which is the part no unit test can prove, and the crop pass rules out the resize as the explanation.`
+          : `0 face candidates on this image. The detector still loaded and executed client-side, which is the part no unit test can prove — but this is a <b>full-frame count only</b>, and the default dashboard does contain synthetic portraits, so a 0 here is a miss worth re-running with the crop pass, not proof that no face was present.`;
+        return sec("D. Face detection (candidate boxes for Role 5)",
+          `<p class="kv">${pChip("live-session")} <b>${esc(f.detector)}</b> ran in-browser — <b>${f.count}</b> face box(es), emitted as <code>type:"face"</code>.</p>
+           ${roiBlock}
+           ${f.count ? `<table><tr><th>#</th><th>bbox [x,y,w,h]</th><th>conf</th></tr>${boxes}</table>
+           <p class="muted">Boxes are shown here only. The downloadable report carries the counts and the crop-pass numbers above — never the geometry.</p>` : `<p class="muted">${zeroNote}</p>`}`);
+      }
+      return sec("D. Face detection (candidate boxes for Role 5)",
+        `<p style="color:var(--r)">${pChip("not-available")} MediaPipe attempted but failed: <code>${esc(f.error ?? "unknown")}</code>. R4 stays PARTIAL (structural) — not PASS.</p>`);
+    }
+
+    function sectionE() {
+      // LIVE ROI plan (real planRegions over this image's candidate boxes).
+      const r = evidence.roi;
+      let live;
+      if (r?.ran) {
+        const pct = (n) => (typeof n === "number" ? (n * 100).toFixed(1) + "%" : "—");
+        live = r.fullFrame
+          ? `<p class="kv">${pChip("live-session")} <b>LIVE ROI plan</b> on <b>${r.candidateCount}</b> OCR candidate box(es) — the plan collapsed to a single <b>full-frame</b> pass (coverage ${pct(r.coverage)} exceeds the cap, or no candidates). No pixel saving on this image — reported honestly, no fabricated win.</p>`
+          : `<p class="kv">${pChip("live-session")} <b>LIVE ROI plan</b> on <b>${r.candidateCount}</b> OCR candidate box(es) —
+              <b>${r.regionCount}</b> region(s), processes <b>${r.pixelsProcessed.toLocaleString()}</b> of <b>${r.framePixels.toLocaleString()}</b> px
+              (coverage <b>${pct(r.coverage)}</b> → <b>${pct(r.savedFraction)}</b> fewer pixels than a full frame), plan ${fmt(r.planMs, 2)} ms.</p>
+             <p class="muted">Real pixel geometry for THIS image's boxes only — not a fabricated universal saving and not a measured on-model latency win.</p>`;
+      } else if (r && r.error) {
+        live = `<p style="color:var(--r)">${pChip("not-available")} LIVE ROI failed: <code>${esc(r.error)}</code>.</p>`;
+      } else {
+        live = `<p class="muted">${pChip("manual-pending")} LIVE ROI plan not run this session — click “Live ROI plan” (runs OCR if needed, then planRegions() on the candidate boxes).</p>`;
+      }
+      // STRUCTURAL — geometry is unit-tested; not wired into default perceive().
+      const structural = `<p class="kv">${pChip("structural")} ROI geometry (pad → merge → clamp → cap → crops) is implemented and unit-tested:
+          <code>pixelsProcessed &lt; framePixels</code> is asserted, so ROI provably processes fewer pixels than a full frame.</p>
+         <p style="color:var(--a);font-size:.8rem;font-weight:600;">⚠ NOT opt-in inside default <code>perceive()</code>; no measured on-model latency win. ROI is structural, plus (optionally) the live per-image plan above — never presented as a shipped default.</p>`;
+      return sec("E. Region-of-interest routing", live + structural);
+    }
+
+    function sectionF() {
+      const nb = artData("nodeBench");
+      const res = nb?.resource;
+      const lr = evidence.liveResource;
+      const rows = [
+        ["model size", nb?.modelSizeMB != null ? `${nb.modelSizeMB} MB` : "—", nb ? "artifact" : "not-available"],
+        ["Node peak heap", res?.peakHeapMB != null ? `${res.peakHeapMB} MB` : "—", res ? "artifact" : "not-available"],
+        ["Node heap", res?.heapMB != null ? `${res.heapMB} MB` : "—", res ? "artifact" : "not-available"],
+        ["Node CPU %", res?.cpuPercent != null ? `${res.cpuPercent}%` : "—", res ? "artifact" : "not-available"],
+        ["browser JS heap (used)", lr?.exposed ? `${lr.jsHeapUsedMB} MB (limit ${lr.jsHeapLimitMB})` : "Not exposed by this runtime", lr?.exposed ? "live-session" : "manual-pending"],
+        ["GPU memory", res?.gpuMemMB != null ? `${res.gpuMemMB} MB` : "Not exposed by this runtime (Node has no GPU EP; WebGPU exposes no byte count)", "manual-pending"],
+      ];
+      return sec("F. Resource footprint",
+        `<table><tr><th>resource</th><th>value</th><th>provenance</th></tr>${
+          rows.map(([k,v,p]) => `<tr><td>${k}</td><td class="mono">${esc(v)}</td><td>${pChip(p)}</td></tr>`).join("")
+        }</table>`);
+    }
+
+    function sectionG(bm) {
+      const rows = bm.map(c =>
+        `<tr><td class="mono">${c.browser}</td><td class="mono">${c.backend}</td><td>${sChip(c.status)}</td><td>${pChip(c.provenance)}</td><td class="mono">${c.supersededWorkload ? `<b>${esc(c.workload)}</b>` : esc(c.workload)}</td><td class="muted">${esc(c.detail)}</td></tr>`
+      ).join("");
+      return sec("G. Browser × backend matrix",
+        `<table><tr><th>browser</th><th>backend</th><th>status</th><th>provenance</th><th>workload</th><th>detail</th></tr>${rows}</table>
+         <p class="muted">A cell is PASS only from a live run of that exact browser+backend, or a saved <code>results/browser-&lt;name&gt;.json</code>. Chrome never fills a Firefox cell; WebGPU never fills WASM. To fill Firefox, open <b>this</b> page in Firefox, re-run, and click <b>Save browser cells</b> — <code>browser-bench.html</code> loads its model from a CDN and never runs <code>src/</code>, so it cannot prove a cell. The <b>workload</b> column is what makes a WebGPU-vs-WASM ratio checkable: two cells measured on different images can be divided, but the answer means nothing.</p>`);
+    }
+
+    function sectionH() {
+      const sweep = artData("sweep");
+      const svgs = (evidence.artifacts?.sweepSvgs ?? []).filter(s => s.exists);
+      if (!sweep) return sec("H. Accuracy vs latency/resource tradeoff", `<p class="muted">No sweep artifact ${pChip("not-available")} (run <code>npm run sweep</code>).</p>`);
+      const knee = verify.computeKnee(sweep.points);
+      const rows = sweep.points.map(p => {
+        const isKnee = knee && p.scale === knee.scale;
+        return `<tr class="${isKnee ? "knee" : ""}"><td class="mono">${p.scale}×${isKnee ? " ◄ knee" : ""}</td><td class="mono">${p.metric1Score ?? "—"}</td><td class="mono">${fmt(p.latencyMsMedian)}</td><td class="mono">${p.peakHeapMB ?? "—"}</td></tr>`;
+      }).join("");
+      const imgs = svgs.map(s => `<img class="svg" src="${esc(s.relativeToHtml)}" alt="sweep curve" />`).join("");
+      return sec("H. Accuracy vs latency/resource tradeoff",
+        `<p class="kv">${pChip("artifact")} <span class="muted">${esc(artMeta("sweep"))}</span> — resolution sweep, ${sweep.points.length} points.
+          ${knee ? `Knee at <b>${knee.scale}×</b> (metric-1 ${knee.metric1Score} at ${fmt(knee.latencyMsMedian)} ms median) — cheapest resolution within tolerance of best accuracy.` : ""}</p>
+         <div class="grid2">
+           <table><tr><th>scale</th><th>metric-1</th><th>median ms</th><th>peak MB</th></tr>${rows}</table>
+           <div>${imgs || `<p class="muted">No sweep SVGs on disk.</p>`}</div>
+         </div>`);
+    }
+
+    function sectionI() {
+      const c = evidence.checks;
+      const evalRows = [
+        ["context-eval artifact", artData("contextEval") ? "present" : "missing", artData("contextEval") ? "artifact" : "not-available", artMeta("contextEval")],
+        ["ocr-eval artifact", artData("ocrEval") ? "present" : "missing", artData("ocrEval") ? "artifact" : "not-available", artMeta("ocrEval")],
+        ["sweep artifact", artData("sweep") ? "present" : "missing", artData("sweep") ? "artifact" : "not-available", artMeta("sweep")],
+        ["unit tests", c.unitTests.detail, c.unitTests.provenance, "cannot run from browser"],
+        ["typecheck", c.typecheck.detail, c.typecheck.provenance, "cannot run from browser"],
+      ];
+      return sec("I. Tests / typecheck / eval status",
+        `<table><tr><th>check</th><th>value</th><th>provenance</th><th>note</th></tr>${
+          evalRows.map(([k,v,p,n]) => `<tr><td>${k}</td><td class="mono">${esc(v)}</td><td>${pChip(p)}</td><td class="muted">${esc(n)}</td></tr>`).join("")
+        }</table>
+        <p class="muted">Unit tests &amp; typecheck run in Node, not the browser — this page will not fake a pass. Run them yourself:
+          <code>npm test</code> and <code>npm run typecheck</code>.</p>`);
+    }
+
+    function sectionJ(matrix, finalStatus) {
+      const rows = matrix.map(r =>
+        `<tr><td class="mono">${r.id}</td><td>${esc(r.requirement)}</td><td>${sChip(r.status)}</td><td class="muted">${esc(r.evidence)}</td><td class="muted">${esc(r.source)}</td></tr>`
+      ).join("");
+      return sec("J. Role 4 requirement matrix",
+        `<table><tr><th>#</th><th>requirement</th><th>status</th><th>evidence</th><th>source</th></tr>${rows}</table>
+         <p class="kv">Final (conservative roll-up): ${sChip(finalStatus)} — VERIFIED only if every applicable row is PASS.</p>`);
+    }
+
+    function sec(title, html) { return `<h2>${esc(title)}</h2>${html}`; }
+
+    // --- report download ---------------------------------------------------
+    $("download").addEventListener("click", () => {
+      const report = verify.buildVerificationReport(evidence, new Date().toISOString());
+      const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "role4-verification-report.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    $("reload").addEventListener("click", loadManifest);
+
+    // --- browser cell artifacts --------------------------------------------
+    // The live browser cells are the only evidence that any of this runs
+    // client-side, and they live in a JS object that dies with the tab. The
+    // builder is verify.buildCellArtifacts() — the SAME module that parses these
+    // files back (verify-core.ts: readSavedBrowserCells), so the writer and the
+    // reader can never drift, and it is unit-tested in tests/verify-core.test.ts
+    // instead of living untested inside a <script> tag.
+    //
+    // One file per proven (browser, backend) cell: a Chrome capture must never be
+    // able to carry a Firefox cell with it.
+    function buildCellArtifacts() {
+      return verify.buildCellArtifacts(evidence, new Date().toISOString(), navigator.userAgent);
+    }
+
+    $("saveCells").addEventListener("click", () => {
+      const files = buildCellArtifacts();
+      if (!files.length) {
+        setBusy(false, "Nothing to save — run a live check first.", true);
+        return;
+      }
+      for (const { file, data } of files) {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = file;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+      setBusy(
+        false,
+        `Saved ${files.length} cell file(s): ${files.map((f) => f.file).join(", ")}. Move them into packages/vision/benchmarks/results/ and re-run \`npm run evidence:collect\`.`
+      );
+    });
+
+    // --- boot --------------------------------------------------------------
+    (async () => {
+      evidence.runtime.webgpuPresent = await probeWebGPU();
+      try { await loadInput(); } catch (e) { $("imageDims").textContent = "default image not found: " + (e?.message ?? e); }
+      await loadManifest();
+    })();
+  </script>
+</body>
+</html>
