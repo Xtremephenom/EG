@@ -1,7 +1,6 @@
 # EYEGLASS
 
 **On-device visual perception for light-weight browser agents.**
-Smart India Hackathon 2026 · Problem Statement **26171** (ISRO) · NIT Warangal
 
 EYEGLASS looks at a screenshot **on the machine that took it** and produces a
 structured description of what is on screen — page type, blocks of text,
